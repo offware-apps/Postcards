@@ -24,7 +24,7 @@ your journey data, and every photo as an inline `data:` URL. It:
 
 ## How to publish
 
-Open **Journal → 🌍 Publish site** (or **Settings → Publish mode**). Then:
+Open **Journal → 🌍 Publish site**. Then:
 
 1. **Choose what to publish** — *Everything*, *one trip*, or *a date range*.
    (The route is derived from your **Trips**; stories and photos attach to the

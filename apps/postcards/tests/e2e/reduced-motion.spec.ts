@@ -8,7 +8,7 @@ test("reduced motion stops transitions on generated content", async ({ page }) =
   await openApp(page);
   await page.getByRole("button", { name: "Settings" }).click();
   const duration = await page
-    .locator(".settings-details > summary")
+    .locator(".settings-fold > summary")
     .first()
     .evaluate((el) => getComputedStyle(el, "::before").transitionDuration);
   expect(parseFloat(duration)).toBeLessThan(0.01);

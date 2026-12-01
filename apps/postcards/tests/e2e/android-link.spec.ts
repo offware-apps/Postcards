@@ -8,6 +8,7 @@ test("Settings links to the Android app on the web", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Cities in view")).toBeVisible();
   await page.getByRole("button", { name: "Settings" }).click();
+  await page.locator(".settings-fold > summary", { hasText: "Android app" }).click();
 
   const link = page.getByRole("link", { name: /Get the Android app/ });
   await expect(link).toBeVisible();

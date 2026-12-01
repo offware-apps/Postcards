@@ -15,6 +15,9 @@
   --visited: #157a3a;
   --visited-soft: #e7f4ea;
   --danger: #c2410c;
+  /* Text on a --danger fill: white on the light theme's dark orange, near-black
+     on the dark theme's light orange (white there reads at 2.3:1). */
+  --danger-ink: #ffffff;
   --radius: 13px;
   --radius-sm: 9px;
   --radius-lg: 18px;
@@ -61,6 +64,7 @@
     --visited: #4ade80;
     --visited-soft: #16261c;
     --danger: #f2915a;
+    --danger-ink: #17181c;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px -8px rgba(0, 0, 0, 0.55);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     /* Semantic tokens, brightened so they read on dark surfaces. */
@@ -91,6 +95,7 @@
   --visited: #4ade80;
   --visited-soft: #16261c;
   --danger: #f2915a;
+  --danger-ink: #17181c;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px -8px rgba(0, 0, 0, 0.55);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   /* Semantic tokens, brightened so they read on dark surfaces. */
@@ -2159,7 +2164,7 @@ a.btn-ghost {
 }
 .btn-danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--danger-ink);
   border: 1px solid var(--danger);
   border-radius: var(--radius-sm);
   padding: 11px 16px;
@@ -3323,32 +3328,39 @@ a.btn-ghost {
   font-size: 15px;
   font-weight: 600;
 }
-/* Progressive disclosure for advanced/bulky settings (offline map packs, marker
-   cap) so the page reads light. Collapsed by default; the summary is a calm,
-   tappable row. */
-.settings-details {
-  margin-top: 8px;
+/* A folded Settings section (SettingsFold): its heading is a full-width,
+   tappable row that opens it. */
+.settings-fold {
   border-top: 1px solid var(--border, rgba(128, 128, 128, 0.25));
-  padding-top: 8px;
 }
-.settings-details > summary {
+.settings-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   cursor: pointer;
   list-style: none;
-  color: var(--accent, inherit);
-  font-size: 13px;
-  padding: 4px 0;
   user-select: none;
 }
-.settings-details > summary::-webkit-details-marker {
+.settings-fold > summary::-webkit-details-marker {
   display: none;
 }
-.settings-details > summary::before {
-  content: "▸ ";
+.settings-fold > summary::before {
+  content: "▸";
   display: inline-block;
+  color: var(--muted);
   transition: transform 0.15s ease;
 }
-.settings-details[open] > summary::before {
-  content: "▾ ";
+.settings-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+.settings-fold > summary h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.settings-fold[open] {
+  padding-bottom: 12px;
 }
 /* Device sync (spec 013): keep the button and the last-synced note on one baseline. */
 .sync-actions {

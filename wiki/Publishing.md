@@ -20,9 +20,8 @@ Related: [Trips](Features.md#trips--boarding-pass-import) drive the route, [Jour
 
 ## What Publish mode is
 
-Open it from **Journal → Publish** or **Settings → Publish mode** (the
-`PublishScreen` modal is mounted from both `JournalScreen.tsx` and
-`SettingsScreen.tsx`). In one dialog you:
+Open it from **Journal → Publish** (the `PublishScreen` modal is mounted from
+`JournalScreen.tsx`). In one dialog you:
 
 1. **Choose the scope** — *Everything*, *One trip*, or *A date range*
    (`type Scope = "all" | "trip" | "range"`).

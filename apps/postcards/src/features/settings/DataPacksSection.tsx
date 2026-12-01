@@ -3,6 +3,7 @@ import { useDataPacks } from "../../lib/packs/store";
 import { useToast } from "../../lib/store/useToast";
 import { useSettings } from "../../lib/store/useSettings";
 import { useT } from "../../lib/i18n";
+import { SettingsFold } from "./SettingsFold";
 
 /**
  * Community data packs — install an openly-licensed set of places (POIs, metro
@@ -65,8 +66,7 @@ export function DataPacksSection() {
   }
 
   return (
-    <section className="settings-section">
-      <h3>{t("settings.packs.title")}</h3>
+    <SettingsFold title={t("settings.packs.title")}>
       <p className="muted small">{t("settings.packs.desc")}</p>
 
       <label className="picker-label" htmlFor="pack-url">
@@ -143,6 +143,6 @@ export function DataPacksSection() {
           ))}
         </ul>
       )}
-    </section>
+    </SettingsFold>
   );
 }
