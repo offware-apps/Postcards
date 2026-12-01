@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { PlacesScreen } from "../../src/features/visits/PlacesScreen";
 import { useVisits } from "../../src/lib/store/useVisits";
+import { useTrips } from "../../src/lib/store/useTrips";
+import { useStories } from "../../src/lib/store/useStories";
 import { useFilters, DEFAULT_FILTERS } from "../../src/lib/store/useFilters";
 import { initReferenceDataSync } from "../../src/lib/reference/referenceData";
 import type { Visit } from "../../src/lib/schema/models";
@@ -98,6 +100,12 @@ describe("PlacesScreen filters on a world browse", () => {
 
 describe("PlacesScreen backup reminder", () => {
   const never = /You haven't backed up yet/;
+  // The nudge waits for the startup read of all three stores: it has landed.
+  beforeEach(() => {
+    useVisits.setState({ loaded: true });
+    useTrips.setState({ loaded: true });
+    useStories.setState({ loaded: true });
+  });
 
   it("heads Places once there is data and no backup, and Later snoozes it", () => {
     useVisits.setState({ visits: [visitOf(site("cultural"))] });

@@ -3,6 +3,7 @@ import { getReferenceData } from "../../lib/reference/referenceData";
 import { useStories } from "../../lib/store/useStories";
 import { useTrips } from "../../lib/store/useTrips";
 import { useVisits } from "../../lib/store/useVisits";
+import { usePortableLoaded } from "../../lib/store/portable";
 import { useToast } from "../../lib/store/useToast";
 import { useModalKeys } from "../../lib/hooks/useModalKeys";
 import { buildJourney, type JourneyInput, type PublishedJourney } from "../../lib/publish/bundle";
@@ -65,6 +66,7 @@ export function PublishScreen({ onClose }: { onClose: () => void }) {
   const stories = useStories((s) => s.stories);
   const trips = useTrips((s) => s.trips);
   const visits = useVisits((s) => s.visits);
+  const loaded = usePortableLoaded();
   const showToast = useToast((s) => s.show);
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -167,7 +169,11 @@ export function PublishScreen({ onClose }: { onClose: () => void }) {
     (scope === "folder" && !folderName) ||
     (scope === "range" && !dateFrom && !dateTo);
   const empty = journey.steps.length === 0 || selectionIncomplete;
-  const canExport = !empty && !!title.trim() && !busy;
+  // A site built before the startup read of the places, trips and stories
+  // (usePortableLoaded) would miss what is stored, and a push would overwrite
+  // the published one with it: download and push wait for it.
+  const canExport = loaded && !empty && !!title.trim() && !busy;
+  const exportTitle = (key: "publish.download" | "publish.push") => (loaded ? t(key) : t("app.loading"));
   // A published encrypted file is a public static blob — crackable offline — so a
   // short passphrase is the likeliest real break. Warn (and the crypto layer
   // hard-refuses) below the floor.
@@ -544,7 +550,7 @@ export function PublishScreen({ onClose }: { onClose: () => void }) {
           <button
             className="btn"
             type="button"
-            title={t("publish.download")}
+            title={exportTitle("publish.download")}
             disabled={!canExport}
             onClick={onDownload}
           >
@@ -597,7 +603,7 @@ export function PublishScreen({ onClose }: { onClose: () => void }) {
                 <button
                   className="btn"
                   type="button"
-                  title={t("publish.push")}
+                  title={exportTitle("publish.push")}
                   disabled={!canExport}
                   onClick={onPushGitHub}
                 >

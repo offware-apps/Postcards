@@ -1,4 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+vi.mock("idb", () => import("./fakeIdb"));
+import { clearDatabases } from "./fakeIdb";
+import * as db from "../../src/lib/db/visitsDb";
+import { useVisits } from "../../src/lib/store/useVisits";
 import { importFile } from "../../src/features/backup/importJson";
 import { serializeFile } from "../../src/features/backup/exportJson";
 import { backfillUpdatedAt } from "../../src/lib/schema/helpers";
@@ -15,6 +19,10 @@ import {
 // End-to-end device-sync tests through the REAL portable-file codec (export +
 // validated/sanitized import), against an in-memory git remote. This exercises the
 // pull → merge → push cycle, tombstones and the push-race retry — no network.
+
+// The store's startup read, used by one describe below, runs on the faked `idb`
+// only where an IndexedDB global exists (hasIndexedDB), as in the store specs.
+(globalThis as { indexedDB?: unknown }).indexedDB = {};
 
 /** A minimal git remote in memory: `version` is the opaque token, bumped per push;
  *  a push whose expectedVersion is stale throws, exactly like a non-fast-forward. */
@@ -349,6 +357,113 @@ describe("the same place marked on two devices", () => {
     // B syncs again with what it holds and reaches the same state.
     const b2 = await sync(b.persisted, remote);
     expect(b2.persisted.visits).toEqual(a.persisted.visits);
+  });
+
+  it("keeps the older record's note, date, folder and photo through every later sync", async () => {
+    const remote = new MemoryRemote();
+    // The phone visited Paris with a note, a folder and a photo; the laptop
+    // marked it later, bare, and syncs first. Were the joined record left at the
+    // laptop record's stamp, the laptop's own bare copy would tie with it and
+    // win, its JSON sorting last, taking the note, folder and photo away again.
+    const phone: Visit = {
+      ...paris("phone", "2026-01-01T00:00:00.000Z", PNG, "the Louvre at dusk"),
+      date: "2025-05-01",
+      folder: "France 2025",
+    };
+    const laptop: Visit = { ...visit("laptop", "2026-02-01T00:00:00.000Z"), place: phone.place, date: "2026-02-01" };
+    const parisOf = (s: StoreSnapshots) => {
+      expect(s.visits.records).toHaveLength(1);
+      const { visitId, note, date, folder, photos } = s.visits.records[0]!;
+      return { visitId, note, date, folder, photos: photos?.map((p) => p.caption) };
+    };
+    const joined = {
+      visitId: "laptop",
+      note: "the Louvre at dusk",
+      date: "2025-05-01", // both have one: the earliest, when Paris was first visited
+      folder: "France 2025",
+      photos: ["phone"],
+    };
+
+    const laptop1 = await sync(visits(laptop), remote);
+    const phone1 = await sync(visits(phone), remote);
+    expect(parisOf(phone1.persisted)).toEqual(joined);
+    const laptop2 = await sync(laptop1.persisted, remote);
+    expect(parisOf(laptop2.persisted)).toEqual(joined);
+    const phone2 = await sync(phone1.persisted, remote);
+    expect(parisOf(phone2.persisted)).toEqual(joined);
+    expect(parisOf(parse(remote.content!))).toEqual(joined);
+    expect(phone2.persisted.visits).toEqual(laptop2.persisted.visits);
+  });
+
+  it("stamps a record that gains a favourite 1 ms past the newest, and leaves one that gains nothing as it is", async () => {
+    const remote = new MemoryRemote();
+    const older = { ...paris("older", "2026-02-01T00:00:00.000Z", PNG, "a note"), favorite: true };
+    const newer = { ...paris("newer", "2026-02-02T00:00:00.000Z", PNG, "a note"), favorite: true };
+    await sync(visits(older), remote);
+    const same = await sync(visits(newer), remote);
+    expect(same.persisted.visits.records).toEqual([newer]);
+
+    const bare = { ...visit("bare", "2026-02-03T00:00:00.000Z"), place: older.place };
+    const joined = await sync(visits(bare), remote);
+    expect(joined.persisted.visits.records.map((v) => [v.visitId, v.updatedAt, v.favorite])).toEqual([
+      ["bare", "2026-02-03T00:00:00.001Z", true],
+    ]);
+  });
+});
+
+describe("a record a join replaced, last stamped before the tombstone horizon", () => {
+  // Device B synced the visited record and still holds it; device A joins it
+  // with the bare want-list mark an earlier build's race stored beside it, then
+  // unmarks the place. The replaced record's tombstone must outlive the sync's
+  // 90-day retirement (gcAll), or B's copy brings Paris back on both devices.
+  const old = "2020-01-01T00:00:00.000Z";
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const placeOf = (v: Visit) => ({ ...v, place: { kind: "city" as const, id: "2988507", name: "Paris", countryId: "FR" } });
+  // The visited record both devices hold, last stamped `at`.
+  const visitedRecord = (at: string): Visit => ({
+    ...placeOf(visit("visited", at, "honeymoon")),
+    date: "2019-08-12",
+    addedAt: at,
+  });
+  // The want-list mark, newer, so the join keeps it and replaces the visited one.
+  const mark = placeOf({ ...visit("mark", daysAgo(10)), status: "wishlist", addedAt: daysAgo(10) });
+  const idStatusNote = (s: StoreSnapshots) => s.visits.records.map((v) => [v.visitId, v.status, v.note]);
+  // A's unmark of the place, as removeVisit leaves the snapshot: the record
+  // gone, and tombstoned as of now.
+  const unmark = (s: StoreSnapshots, id: string): StoreSnapshots => ({
+    ...s,
+    visits: {
+      records: s.visits.records.filter((v) => v.visitId !== id),
+      tombstones: [...s.visits.tombstones, { id, deletedAt: new Date().toISOString() }],
+    },
+  });
+
+  it.each([[old], [daysAgo(30)]])("stays deleted when the startup read joined it (stamped %s)", async (at) => {
+    clearDatabases();
+    useVisits.setState({ visits: [], loaded: false });
+    const remote = new MemoryRemote();
+    const b1 = await sync(visits(visitedRecord(at)), remote); // B pushes the visited record
+    // A opens with both records on disk: the startup read joins them into the
+    // mark and tombstones the visited one; A then syncs what its store holds.
+    await db.putVisits([visitedRecord(at), mark]);
+    await useVisits.getState().load();
+    const tombstones = (await db.getAllTombstones()).map(({ id, deletedAt }) => ({ id, deletedAt }));
+    const a1 = await sync({ ...emptySnapshots(), visits: { records: useVisits.getState().visits, tombstones } }, remote);
+    const a2 = await sync(unmark(a1.persisted, "mark"), remote); // A unmarks Paris
+    const b2 = await sync(b1.persisted, remote); // B syncs, still holding its copy
+    const a3 = await sync(a2.persisted, remote); // A pulls what B pushed
+    expect({ b: idStatusNote(b2.persisted), a: idStatusNote(a3.persisted) }).toEqual({ b: [], a: [] });
+  });
+
+  it.each([[old], [daysAgo(30)]])("stays deleted when a sync joined it (stamped %s)", async (at) => {
+    const remote = new MemoryRemote();
+    const b1 = await sync(visits(visitedRecord(at)), remote); // B pushes the visited record
+    const a1 = await sync(visits(visitedRecord(at), mark), remote); // A's sync joins the pair
+    expect(idStatusNote(a1.persisted)).toEqual([["mark", "visited", "honeymoon"]]);
+    const a2 = await sync(unmark(a1.persisted, "mark"), remote); // A unmarks Paris
+    const b2 = await sync(b1.persisted, remote); // B syncs, still holding its copy
+    const a3 = await sync(a2.persisted, remote); // A pulls what B pushed
+    expect({ b: idStatusNote(b2.persisted), a: idStatusNote(a3.persisted) }).toEqual({ b: [], a: [] });
   });
 });
 

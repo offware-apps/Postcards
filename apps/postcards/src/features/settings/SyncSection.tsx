@@ -8,6 +8,7 @@ import { useFocusHandoff } from "../../lib/hooks/useFocusHandoff";
 import { useVisits } from "../../lib/store/useVisits";
 import { useTrips } from "../../lib/store/useTrips";
 import { useStories } from "../../lib/store/useStories";
+import { usePortableLoaded } from "../../lib/store/portable";
 import { download } from "../../lib/download";
 import {
   readRemoteConfig,
@@ -32,6 +33,9 @@ function summarize(label: string, c: SyncCounts): string | null {
 
 export function SyncSection() {
   const t = useT();
+  // "Download data" serialises all three stores: before their startup read it
+  // would miss what is stored, the places among it.
+  const loaded = usePortableLoaded();
   const autoSync = useSettings((s) => s.autoSync);
   const setAutoSync = useSettings((s) => s.setAutoSync);
   const busy = useSyncStatus((s) => s.busy);
@@ -159,9 +163,9 @@ export function SyncSection() {
         <button
           className="btn-ghost"
           type="button"
-          title={t("sync.downloadData")}
+          title={loaded ? t("sync.downloadData") : t("app.loading")}
           onClick={() => void onDownloadData()}
-          disabled={busy}
+          disabled={busy || !loaded}
         >
           {t("sync.downloadData")}
         </button>

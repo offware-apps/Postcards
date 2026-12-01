@@ -34,6 +34,7 @@ export function AddPlaceForm({
   const t = useT();
   const ref = useMemo(() => getReferenceData(), []);
   const addVisit = useVisits((s) => s.addVisit);
+  const loaded = useVisits((s) => s.loaded);
   const [name, setName] = useState(initialName);
   const [cc, setCc] = useState(initialCountry ?? "");
   // Once you pick a country by hand we stop auto-filling it; until then a valid
@@ -103,7 +104,8 @@ export function AddPlaceForm({
   // Sanitize like the portable-file schema will — a name that collapses to
   // empty (e.g. "===") must not be savable, or the export wouldn't restore.
   const cleanName = sanitizeText(name, 200);
-  const canSave = cleanName.length > 0 && !!cc && (coords.trim() === "" || !!parsed);
+  // No save before the startup read has loaded the visits (`loaded`).
+  const canSave = loaded && cleanName.length > 0 && !!cc && (coords.trim() === "" || !!parsed);
 
   async function save() {
     const id = `custom-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Math.random().toString(36).slice(2, 7)}`;
@@ -202,7 +204,7 @@ export function AddPlaceForm({
         <button
           className="btn"
           type="button"
-          title={t("addPlace.addButton")}
+          title={loaded ? t("addPlace.addButton") : t("app.loading")}
           disabled={!canSave}
           onClick={() => void save()}
         >
