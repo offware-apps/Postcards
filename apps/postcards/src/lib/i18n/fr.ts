@@ -244,13 +244,12 @@ export const fr: Messages = {
   "places.title": "Lieux",
   "places.aria": "Vos lieux",
   "places.viewAria": "Vue des lieux",
-  "places.collectionsAria": "Moments et Passeport",
+  "places.collectionsAria": "Photos et Passeport",
   "places.tab.visited": "Visités ({count})",
   "places.tab.favorites": "♥ Favoris ({count})",
   "places.tab.wishlist": "Envies ({count})",
   "places.tab.monuments": "Monuments",
   "places.tab.countries": "Pays",
-  "places.collection.moments": "Moments",
   "places.collection.photos": "Photos",
   "places.photos.empty": "Pas encore de photos — ajoutez-en à un lieu et elles apparaîtront ici.",
   "places.photos.openAria": "Ouvrir {name}",
@@ -270,7 +269,7 @@ export const fr: Messages = {
   "places.browse.emptyStatus": "Aucun lieu ne correspond à ce filtre.",
   "places.browse.widen": "Tout afficher",
   "places.all.notVisitedHint":
-    "« Non visités » couvre le monde entier — choisissez un type (Villes, Monuments ou Aéroports) ci-dessus pour l’explorer.",
+    "« Non visités » couvre le monde entier — choisissez un type (Villes, Monuments ou Aéroports) dans Filtrer pour l’explorer.",
   "places.all.discoverBtn": "Parcourir les villes du monde",
   "places.filter.monumentsPlaceholder": "Rechercher des monuments…",
   "places.filter.monumentsAria": "Rechercher des monuments",
@@ -755,15 +754,6 @@ export const fr: Messages = {
   "passport.posterAlt": "Affiche de la carte du monde avec un drapeau sur chaque pays visité",
   "passport.downloadPng": "Télécharger le PNG",
   "passport.toast.posterErr": "Impossible de générer l'affiche (géométrie de carte indisponible hors ligne ?).",
-
-  // ── Moments ──────────────────────────────────────────────────────────────
-  "moments.title": "Moments",
-  "moments.lived": "{lived} sur {total} vécus",
-  "moments.desc":
-    "Des moments du monde, pas des lieux : des choses qu'on ne peut vivre qu'à un endroit. Cochez ceux que vous avez vécus ; marquez ceux dont vous rêvez. Chacun renvoie à quelques lieux où il se produit ; touchez-en un pour le voir sur la carte. Groupés par continent et pays d'origine ; ceux sans frontières figurent sous « Partout dans le monde ».",
-  "moments.placesFor": "Lieux pour {name} :",
-  "moments.loading": "Chargement des moments…",
-  "moments.loadError": "Impossible de charger les moments — réessayez plus tard.",
 
   // ── Inline state toggles ─────────────────────────────────────────────────
   "states.statusAria": "Statut de {name}",

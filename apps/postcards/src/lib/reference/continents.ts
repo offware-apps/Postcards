@@ -27,6 +27,3 @@ export const CONTINENT_ORDER = [
   "Oceania",
 ] as const;
 
-// Bucket for borderless moments (worldwide scope, or an anchor whose country we
-// can't resolve). Always pinned LAST, after every real continent.
-export const ACROSS_THE_WORLD = "Across the world";

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { gotoTab, openApp, markVisited } from "./nav-helper";
+import { gotoTab, openApp, markVisited, pickPlaces } from "./nav-helper";
 
 // End-to-end smoke: the app mounts with the real gazetteer, a place can be
 // added via search, and it shows up in statistics and the Places list.
@@ -46,7 +46,7 @@ test("a visited city lights up its country — countries can't be checked off di
 
   // The checklist shows Japan as visited (derived), with no direct check-off.
   await page.getByRole("button", { name: "Places", exact: true }).click();
-  await page.getByRole("button", { name: "Countries" }).click();
+  await pickPlaces(page, { kind: "Countries" });
   await page.getByLabel("Filter countries").fill("Japan");
   await expect(page.getByLabel("Japan visited")).toBeVisible();
   await expect(page.getByRole("button", { name: "Mark Japan visited" })).toHaveCount(0);

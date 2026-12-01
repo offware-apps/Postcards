@@ -137,47 +137,6 @@ at load.
 | `heritage.json` | UNESCO World Heritage List | [UNESCO World Heritage Centre](https://whc.unesco.org/en/list/) — 2025 list incl. 47th session, retrieved 2026-07-11 | CC BY-SA 3.0 IGO — © UNESCO World Heritage Centre | 1,353 sites |
 | `landmarks.json` | Famous-landmarks seed (Eiffel Tower, …); full set via a Wikidata build script | [Wikidata](https://www.wikidata.org) | CC0 (facts) | 64 |
 
-### Moments — a curated, aggregated concept list
-
-`experiences.json` powers [Moments](Features.md#moments) (once-in-a-lifetime world
-experiences linked to real places). It is the one file with *any* app-authored
-content, and it is scrupulous about scope: **only each moment's short name, hint,
-and emoji are app-authored (CC0)**. Everything factual is aggregated. Its own
-header says so:
-
-> Moments are aggregated, not authored: anchor coordinates come from Wikidata
-> (CC0) and GeoNames (CC BY 4.0); the experience concepts are attributed to
-> UNESCO World Heritage / UNESCO Intangible Cultural Heritage (CC BY-SA 3.0 IGO)
-> and Wikivoyage travel topics (CC BY-SA 3.0).
-
-The provenance entries behind Moments are:
-
-| Concept source | License |
-|---|---|
-| UNESCO Intangible Cultural Heritage — Representative List ([ich.unesco.org](https://ich.unesco.org/en/lists)) | CC BY-SA 3.0 IGO — © UNESCO |
-| UNESCO World Heritage List | CC BY-SA 3.0 IGO |
-| Wikivoyage travel topics & itineraries ([en.wikivoyage.org](https://en.wikivoyage.org)) | CC BY-SA 3.0 |
-| Wikidata (anchor coordinates) | CC0 |
-| GeoNames (anchor coordinates) | CC BY 4.0 |
-
-Of the 105 Moments shipped, 30 carry a **per-item `sources` array** citing the
-specific record (e.g. a single WHS entry with its list number and URL, plus the
-Wikidata QID for the anchor). Example:
-
-```json
-"sources": [
-  { "dataset": "UNESCO World Heritage List — Kilimanjaro National Park",
-    "license": "CC BY-SA 3.0 IGO", "version": "WHS 403",
-    "url": "https://whc.unesco.org/en/list/403" },
-  { "dataset": "Wikidata — Mount Kilimanjaro",
-    "license": "CC0-1.0", "url": "https://www.wikidata.org/wiki/Q7296" }
-]
-```
-
-A community-maintained dataset can replace `experiences.json` later — same shape,
-same ids — which is exactly the "separate, shareable dataset" the Constitution
-prescribes.
-
 ### Wikivoyage — opt-in, online, attributed
 
 Travel guides and article summaries are fetched live from **Wikivoyage**, and
@@ -189,13 +148,12 @@ degrades to `null` when offline or blocked.
 | Data | License | Notes |
 |---|---|---|
 | Wikivoyage travel guides, phrasebooks & overviews | CC BY-SA 4.0 | opt-in online fetch; `attribution` is returned by `fetchSummary()` and **must be shown** |
-| Wikivoyage travel topics & itineraries (feeding Moments) | CC BY-SA 3.0 | concept attribution only |
 
 ---
 
 ## How provenance is recorded
 
-Provenance lives in three complementary places, with `provenance.json` as the
+Provenance lives in two complementary places, with `provenance.json` as the
 single source of truth:
 
 1. **`src/lib/reference/data/provenance.json`** — the **canonical,
@@ -213,10 +171,6 @@ single source of truth:
    > The canonical, machine-readable provenance list ships inside the app at
    > `src/lib/reference/data/provenance.json` and is displayed in Settings; this
    > file mirrors it for people browsing the repository.
-
-3. **Per-item `sources`** inside `experiences.json` — where a single Moment draws
-   on specific records, it cites them individually (dataset + license + version +
-   url), the finest grain of provenance in the project.
 
 The repo's top-level `README.md` also carries a data-sources table and points at
 `provenance.json` as the authority.

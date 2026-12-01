@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
-import { gotoTab, openApp, openAppWithVisits, assertNoSeriousViolations } from "./nav-helper";
+import { gotoTab, openApp, openAppWithVisits, assertNoSeriousViolations, pickPlaces } from "./nav-helper";
 
 // A backup with visits, trips, stories and photos, so every screen has rows.
 const BACKUP = fileURLToPath(new URL("./fixtures/a11y-backup.json", import.meta.url));
@@ -73,7 +73,8 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
   [
     "places countries",
     async (page) => {
-      await openPlaceView(page, "Countries");
+      await gotoTab(page, "Places");
+      await pickPlaces(page, { kind: "Countries" });
       await expect(page.getByLabel("Japan visited")).toBeVisible();
     },
   ],
@@ -81,7 +82,7 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
     "places stations",
     async (page) => {
       await gotoTab(page, "Places");
-      await page.getByRole("group", { name: /kind/i }).getByRole("button", { name: "Stations" }).click();
+      await pickPlaces(page, { kind: "Stations" });
       await page.getByRole("searchbox").fill("Part-Dieu");
       await expect(page.getByText("Lyon Part-Dieu").first()).toBeVisible();
     },
@@ -110,13 +111,6 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
     },
   ],
   [
-    "moments",
-    async (page) => {
-      await gotoTab(page, "Moments");
-      await expect(page.getByRole("heading", { name: "Moments" })).toBeVisible();
-    },
-  ],
-  [
     "photos",
     async (page) => {
       await openPlaceView(page, "Photos");
@@ -134,7 +128,8 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
   [
     "country page",
     async (page) => {
-      await openPlaceView(page, "Countries");
+      await gotoTab(page, "Places");
+      await pickPlaces(page, { kind: "Countries" });
       await page.getByRole("main").getByRole("button", { name: /^Japan/ }).first().click();
       await expect(page.getByRole("heading", { name: /Japan/ })).toBeVisible();
     },

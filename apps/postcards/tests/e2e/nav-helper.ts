@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// Passport and Moments are views inside the Places screen now; every other
-// section is a direct button in the bar (the "More" sheet is gone).
-const PLACES_VIEWS = new Set(["Passport", "Moments"]);
+// Passport is a view inside the Places screen now; every other section is a
+// direct button in the bar (the "More" sheet is gone).
+const PLACES_VIEWS = new Set(["Passport"]);
 
 /** Navigate to a section by name, going through Places for its inner views. */
 export async function gotoTab(page: Page, name: string): Promise<void> {
@@ -15,6 +15,23 @@ export async function gotoTab(page: Page, name: string): Promise<void> {
   } else {
     await page.getByRole("button", { name, exact: true }).click();
   }
+}
+
+/** On Places, pick a kind and/or a status: both live in the Filter panel, which
+ *  closes again so the list is in reach. */
+export async function pickPlaces(page: Page, pick: { kind?: string; status?: string }): Promise<void> {
+  await page.locator(".filter-open-chip").click();
+  const panel = page.getByRole("dialog", { name: "Filters" });
+  if (pick.kind) {
+    await panel.getByRole("group", { name: "Place kind" }).getByRole("button", { name: pick.kind, exact: true }).click();
+  }
+  if (pick.status) {
+    await panel
+      .getByRole("group", { name: "Which places to show" })
+      .getByRole("button", { name: pick.status, exact: true })
+      .click();
+  }
+  await panel.getByRole("button", { name: "Done" }).click();
 }
 
 /** Open the app and wait until the map screen, the last code to load, is up. */

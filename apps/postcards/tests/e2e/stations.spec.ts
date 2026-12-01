@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoTab } from "./nav-helper";
+import { gotoTab, pickPlaces } from "./nav-helper";
 
 // Spec 021, US1 — find and mark a railway station VISITED, fully offline, from the
 // bundled Trainline dataset. Zero network egress. ("Lyon Part-Dieu" is a stable,
@@ -75,7 +75,7 @@ test("a visited station surfaces in the strip, map mode, and Places browse", asy
 
   // Places browses the world of stations by kind; search narrows the (large) set.
   await gotoTab(page, "Places");
-  await page.getByRole("group", { name: /kind/i }).getByRole("button", { name: "Stations" }).click();
+  await pickPlaces(page, { kind: "Stations" });
   await page.getByRole("searchbox").fill("Part-Dieu");
   await expect(page.getByText("Lyon Part-Dieu").first()).toBeVisible();
 });

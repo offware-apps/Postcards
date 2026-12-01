@@ -250,13 +250,12 @@ export const en = {
   "places.title": "Places",
   "places.aria": "Your places",
   "places.viewAria": "Places view",
-  "places.collectionsAria": "Moments and Passport",
+  "places.collectionsAria": "Photos and Passport",
   "places.tab.visited": "Visited ({count})",
   "places.tab.favorites": "♥ Favorites ({count})",
   "places.tab.wishlist": "Wishlist ({count})",
   "places.tab.monuments": "Monuments",
   "places.tab.countries": "Countries",
-  "places.collection.moments": "Moments",
   "places.collection.photos": "Photos",
   "places.photos.empty": "No photos yet — add some to a place and they'll show up here.",
   "places.photos.openAria": "Open {name}",
@@ -276,7 +275,7 @@ export const en = {
   "places.browse.emptyStatus": "No places match this filter.",
   "places.browse.widen": "Show all",
   "places.all.notVisitedHint":
-    "“Not visited” means the whole world — pick a kind (Cities, Monuments or Airports) above to explore it.",
+    "“Not visited” means the whole world — pick a kind (Cities, Monuments or Airports) in Filter to explore it.",
   "places.all.discoverBtn": "Browse world cities",
   "places.filter.monumentsPlaceholder": "Search monuments…",
   "places.filter.monumentsAria": "Search monuments",
@@ -759,15 +758,6 @@ export const en = {
   "passport.posterAlt": "World map poster with a flag on every visited country",
   "passport.downloadPng": "Download PNG",
   "passport.toast.posterErr": "Couldn't render the poster (map geometry unavailable offline?).",
-
-  // ── Moments ──────────────────────────────────────────────────────────────
-  "moments.title": "Moments",
-  "moments.lived": "{lived} of {total} lived",
-  "moments.desc":
-    'World moments, not places: things you can only live somewhere. Check the ones you have lived; flag the ones you dream of. Each links to a few places where it happens; tap one to see it on the map. Grouped by home continent and country; borderless ones sit under "Across the world".',
-  "moments.placesFor": "Places for {name}:",
-  "moments.loading": "Loading moments…",
-  "moments.loadError": "Couldn't load moments — try again later.",
 
   // ── Inline state toggles ─────────────────────────────────────────────────
   "states.statusAria": "{name} status",
