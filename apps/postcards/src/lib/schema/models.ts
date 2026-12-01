@@ -68,6 +68,14 @@ export const PlaceRefSchema = z
 // strict RFC-4122 form (Zod 4 tightened .uuid()); just a bounded non-empty id.
 const idString = z.string().min(1).max(100);
 
+// Zod 4.5 made datetimes require seconds (RFC 3339); earlier schema versions
+// accepted minute precision like `2024-05-01T10:00Z`, so a file written to them
+// still has to import.
+const stampString = z.union(
+  [z.iso.datetime({ offset: true }), z.iso.datetime({ offset: true, precision: -1 })],
+  { error: "Invalid ISO datetime" },
+);
+
 /** A bounded, inert inline image data URL (never an external link). Constrained
  *  to RASTER subtypes: `data:image/svg+xml` can carry <script>, so even though
  *  photos are only ever rendered via <img src> today (inert), we refuse SVG at
@@ -171,7 +179,7 @@ export const VisitSchema = z.object({
    * when present; a value that sanitizes away is dropped rather than stored empty.
    */
   folder: optionalLabel(),
-  addedAt: z.string().datetime({ offset: true }),
+  addedAt: stampString,
   /**
    * When this record was last mutated (device sync, spec 013). Optional so files
    * that predate the field still validate; on load it is backfilled from `addedAt`
@@ -180,7 +188,7 @@ export const VisitSchema = z.object({
    * NOT defaulted at the schema level on purpose — a default would inject the field
    * on every parse and break the export→import equality guarantee for older files.
    */
-  updatedAt: z.string().datetime({ offset: true }).optional(),
+  updatedAt: stampString.optional(),
 }).strict();
 
 /** How a journey was made. Additive: unknown modes never occur (closed enum). */
@@ -255,9 +263,9 @@ export const TripSchema = z
       .transform(calendarDateOrNull),
     carrier: nullableSanitized(120),
     note: nullableSanitized(2000),
-    addedAt: z.string().datetime({ offset: true }),
+    addedAt: stampString,
     /** Last-mutated stamp for device sync (spec 013); see Visit.updatedAt. */
-    updatedAt: z.string().datetime({ offset: true }).optional(),
+    updatedAt: stampString.optional(),
   })
   .strict();
 
@@ -339,9 +347,9 @@ export const StorySchema = z
      * by the UI, never an error.
      */
     tripId: idString.optional(),
-    addedAt: z.string().datetime({ offset: true }),
+    addedAt: stampString,
     /** Last-mutated stamp for device sync (spec 013); see Visit.updatedAt. */
-    updatedAt: z.string().datetime({ offset: true }).optional(),
+    updatedAt: stampString.optional(),
   })
   .strict()
   // A story must carry SOMETHING: a title, some text, or at least one photo. This
@@ -362,7 +370,7 @@ export const SyncTombstoneSchema = z
   .object({
     kind: z.enum(["visit", "trip", "story"]),
     id: idString,
-    deletedAt: z.string().datetime({ offset: true }),
+    deletedAt: stampString,
   })
   .strict();
 
@@ -379,7 +387,7 @@ export const PostcardsFileSchema = z
   .object({
     format: z.literal(FORMAT),
     schemaVersion: z.number().int().min(1),
-    exportedAt: z.string().datetime({ offset: true }),
+    exportedAt: stampString,
     // Element caps bound a hostile/oversized file (which the SAME parser runs on
     // every device-sync pull, so an unbounded array would re-OOM the WebView each
     // pull). The limits sit far above any real journal so a genuine backup always

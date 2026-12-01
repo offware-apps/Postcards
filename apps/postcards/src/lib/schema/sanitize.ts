@@ -40,6 +40,8 @@ function stripControlChars(input: string): string {
  */
 export function sanitizeText(input: string, maxLength = 2000): string {
   let out = stripControlChars(input.replace(/\r\n?/g, "\n")).trim();
-  if (out.length > maxLength) out = out.slice(0, maxLength);
+  // Bounded in code points, as Zod's `.max()` counts since 4.5: a cut by UTF-16
+  // units would keep only half of an emoji's surrogate pair.
+  if (out.length > maxLength) out = Array.from(out).slice(0, maxLength).join("");
   return out;
 }

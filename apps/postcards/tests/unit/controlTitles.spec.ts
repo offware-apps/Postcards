@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+// TypeScript 7's package ships no compiler API; TypeScript 6's still parses TSX.
+import ts from "@typescript/typescript6";
 
 // Vitest runs from apps/postcards (jsdom rewrites import.meta.url, so cwd it is).
 const ROOT = process.cwd();

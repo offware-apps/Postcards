@@ -17,14 +17,14 @@ read [Home](Home.md) first, then this page, then [Data and provenance](Data-and-
 | Language / UI | **TypeScript** + **React 19** | all of `src/` |
 | Build / dev | **Vite 8** (+ `@vitejs/plugin-react`) | `vite.config.ts` |
 | PWA | **`vite-plugin-pwa`** (Workbox, `registerType: "autoUpdate"`) | `vite.config.ts` |
-| Native | **Capacitor 6** wraps the same `dist/` build as iOS/Android | `capacitor.config.ts` |
-| Map | **MapLibre GL 5** + **`pmtiles`** protocol | `features/map/`, `lib/map-source/` |
+| Native | **Capacitor 8** wraps the same `dist/` build as iOS/Android | `capacitor.config.ts` |
+| Map | **MapLibre GL 6** + **`pmtiles`** protocol | `features/map/`, `lib/map-source/` |
 | State | **Zustand 5** | `lib/store/` |
 | Storage | **IndexedDB** via **`idb` 8** | `lib/db/` |
 | Validation | **Zod 4** → generated JSON Schema | `lib/schema/` |
 | Geometry | `topojson-client`, `world-atlas` (Natural Earth) | `features/map/MapView.tsx` |
 | i18n | zero-dependency in-house dictionary (EN/FR/KO) | `lib/i18n/` |
-| Tests | **Vitest 4** (jsdom), **Playwright**, **axe-core** | `tests/` — see [Testing](Development.md#testing) |
+| Tests | **Vitest 5** (jsdom), **Playwright**, **axe-core** | `tests/` — see [Testing](Development.md#testing) |
 | License | **AGPL-3.0-or-later** | `package.json` |
 
 There is **no Google, no proprietary SDK, no backend**. The GitHub connector

@@ -96,7 +96,7 @@ done
 
 ### Build the APK locally, headless (no Android Studio)
 
-Needs **JDK 17** + the **Android SDK / command-line tools** with `ANDROID_HOME` (or
+Needs **JDK 21** + the **Android SDK / command-line tools** with `ANDROID_HOME` (or
 `ANDROID_SDK_ROOT`) set — but *not* Android Studio:
 
 ```bash
@@ -145,7 +145,7 @@ pnpm --filter postcards native:ios
 - **Shared Offline Map Store.** The `OfflineMapStore` seam (see
   [`OFFLINE-MAPS.md`](OFFLINE-MAPS.md)) is where a native `SharedOfflineMapStore` plugin (iOS App
   Group / Android SAF) plugs in, so map packs are device-global across the ecosystem.
-- **CI.** The `Android APK` workflow builds on GitHub's Ubuntu runners (JDK 17 + the runner's
+- **CI.** The `Android APK` workflow builds on GitHub's Ubuntu runners (JDK 21 + the runner's
   Android SDK; `gradlew` self-bootstraps Gradle): a signed release APK when the signing secrets are
   set, the debug APK otherwise. A Play Store AAB and iOS (a macOS runner with an Apple signing team)
   are out of scope.
