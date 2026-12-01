@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, act } from "@testing-library/react";
 
@@ -78,7 +80,7 @@ import { useSettings } from "../../src/lib/store/useSettings";
 import { RouteMap } from "../../src/features/travel/RouteMap";
 import type { MyPlace } from "../../src/features/travel/myPlaces";
 import { useVisits } from "../../src/lib/store/useVisits";
-import { setStationData } from "../../src/lib/reference/referenceData";
+import { getReferenceData, setStationData } from "../../src/lib/reference/referenceData";
 
 beforeEach(() => {
   maps.length = 0;
@@ -187,5 +189,161 @@ describe("late reference data", () => {
       setStationData([{ id: lyon.id, name: lyon.name, countryIso2: "FR", subdivisionId: null, lat: 45.76, lon: 4.86 }]),
     );
     expect(drawn()).toBe(1);
+  });
+});
+
+describe("visited flags at low zoom", () => {
+  const visitedCity = (query: string, countryIso2: string) => {
+    const found = getReferenceData().searchCities(query).find((x) => x.countryIso2 === countryIso2)!;
+    return {
+      visitId: `v-${found.id}`,
+      place: { kind: "city" as const, id: found.id, name: found.name, countryId: countryIso2 },
+      date: null,
+      note: null,
+      status: "visited" as const,
+      favorite: false,
+      addedAt: new Date().toISOString(),
+    };
+  };
+  const citiesSetData = (map: FakeMap) =>
+    map.calls.filter((c) => c[0] === "setData" && c[1] === "cities");
+  const lastCities = (map: FakeMap) =>
+    (citiesSetData(map).at(-1)?.[2] as { features: { properties: { name: string } }[] }).features;
+  // The names of the flags the map's "cities" source was last given at `zoom`.
+  async function drawnAt(zoom: number, optimizeMarkers: boolean, places: [string, string][]) {
+    useVisits.setState({ visits: places.map(([query, iso2]) => visitedCity(query, iso2)) });
+    render(<MapView basemap="osm" mode="all" dark={false} optimizeMarkers={optimizeMarkers} />);
+    await act(async () => {});
+    const map = maps[0]! as FakeMap;
+    map.getZoom = () => zoom;
+    await act(async () => map.fire("load"));
+    return lastCities(map).map((f) => f.properties.name).sort();
+  }
+
+  it("draws every visited city at world zoom while 'Show one city per area' is off", async () => {
+    // Paris, Lyon and Marseille sit within one marker of each other at zoom 0.
+    const shown = await drawnAt(0, false, [["Paris", "FR"], ["Lyon", "FR"], ["Marseille", "FR"]]);
+    expect(shown).toEqual(["Lyon", "Marseille", "Paris"]);
+  });
+
+  it("draws two cities of one country that nearly overlap while 'Show one city per area' is off", async () => {
+    // Brussels and Antwerp (the gazetteer spells it Antwerpen) are about 13 px
+    // apart at zoom 4.
+    const shown = await drawnAt(4, false, [["Brussels", "BE"], ["Antwerp", "BE"]]);
+    expect(shown).toEqual(["Antwerpen", "Brussels"]);
+  });
+
+  it("still stacks a country's overlapping flags into one while 'Show one city per area' is on", async () => {
+    const shown = await drawnAt(4, true, [["Brussels", "BE"], ["Antwerp", "BE"]]);
+    expect(shown).toHaveLength(1);
+  });
+
+  it("redraws the flags when 'Show one city per area' is switched after the map loaded", async () => {
+    useVisits.setState({ visits: [visitedCity("Brussels", "BE"), visitedCity("Antwerp", "BE")] });
+    // One date filter object throughout: MapView's default is a new object on
+    // every render, and a changed filter rebuilds every source on its own.
+    const dateFilter = { mode: "all" } as const;
+    const view = (optimizeMarkers: boolean) => (
+      <MapView basemap="osm" mode="all" dark={false} dateFilter={dateFilter} optimizeMarkers={optimizeMarkers} />
+    );
+    const { rerender } = render(view(false));
+    await act(async () => {});
+    const map = maps[0]! as FakeMap;
+    map.getZoom = () => 4;
+    await act(async () => map.fire("load"));
+    const citiesDrawn = () => lastCities(map).length;
+    expect(citiesDrawn()).toBe(2);
+    rerender(view(true));
+    await act(async () => {});
+    expect(citiesDrawn()).toBe(1);
+    rerender(view(false));
+    await act(async () => {});
+    expect(citiesDrawn()).toBe(2);
+  });
+
+  // A zoom step from 4 to 5 moves the stacking distance, so only the setting that
+  // stacks has to rebuild the visited source.
+  it.each([
+    [false, 0],
+    [true, 1],
+  ])("with 'Show one city per area' %s, a zoom step rebuilds the flags %i time(s)", async (optimizeMarkers, rebuilds) => {
+    const dateFilter = { mode: "all" } as const;
+    useVisits.setState({ visits: [visitedCity("Brussels", "BE"), visitedCity("Antwerp", "BE")] });
+    render(
+      <MapView basemap="osm" mode="all" dark={false} dateFilter={dateFilter} optimizeMarkers={optimizeMarkers} />,
+    );
+    await act(async () => {});
+    const map = maps[0]! as FakeMap;
+    map.getZoom = () => 4;
+    await act(async () => map.fire("load"));
+    const before = citiesSetData(map).length;
+    map.getZoom = () => 5;
+    await act(async () => map.fire("moveend"));
+    expect(citiesSetData(map).length - before).toBe(rebuilds);
+  });
+});
+
+describe("browse markers at the 'Most markers on screen' cap", () => {
+  const readReference = (name: string) =>
+    JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../public/reference", name), "utf8"));
+  const western = [-12, 40, 16, 52] as const; // west, south, east, north
+  const italy = [6, 36, 19, 47.5] as const;
+
+  // The ids and names a source was last given, for `mode` over `box` at `maxMarkers`.
+  async function sourceAt(
+    source: string,
+    mode: "all" | "airports" | "monuments",
+    box: readonly [number, number, number, number],
+    maxMarkers: number,
+  ) {
+    useVisits.setState({ visits: [] });
+    render(<MapView basemap="osm" mode={mode} dark={false} maxMarkers={maxMarkers} />);
+    await act(async () => {});
+    const map = maps[0]! as FakeMap;
+    const [west, south, east, north] = box;
+    map.getBounds = () =>
+      ({ getWest: () => west, getSouth: () => south, getEast: () => east, getNorth: () => north }) as never;
+    map.getZoom = () => 5;
+    await act(async () => map.fire("load"));
+    const last = map.calls.filter((c) => c[0] === "setData" && c[1] === source).at(-1)?.[2] as {
+      features: { properties: { id: string; name: string } }[];
+    };
+    return last.features.map((f) => f.properties);
+  }
+
+  beforeEach(() => {
+    // The late-arriving airports and heritage sites, as initReferenceData installs
+    // them; the ReferenceData interface does not expose the method.
+    const installExtras = getReferenceData() as unknown as {
+      setExtras(airports: unknown[], heritage: unknown[], languages: object, articleNames: object): void;
+    };
+    installExtras.setExtras(readReference("airports.json"), readReference("heritage.json"), {}, {});
+  });
+
+  // The airports and monuments are taken in file order, not by size, so a cap
+  // of 25 drops Paris CDG, Rome and Florence from these views; 50 keeps them.
+  it("draws Paris CDG in Airports mode at the default cap", async () => {
+    const airports = await sourceAt("airports-all", "airports", western, useSettings.getState().maxMarkers);
+    expect(airports.map((a) => a.id)).toContain("CDG");
+  });
+
+  it("draws Rome and Florence in Monuments mode at the default cap", async () => {
+    const sites = await sourceAt("monuments", "monuments", italy, useSettings.getState().maxMarkers);
+    const has = (start: string) => sites.some((s) => s.name.startsWith(start));
+    expect(has("Historic Centre of Rome")).toBe(true);
+    expect(has("Historic Centre of Florence")).toBe(true);
+  });
+
+  it.each([
+    [200, 50],
+    [100, 25],
+  ])("with a cap of %i, draws %i white city dots, a quarter of the cap", async (cap, dots) => {
+    expect(await sourceAt("cities-inview", "all", western, cap)).toHaveLength(dots);
+  });
+
+  it("draws every city in view at Unlimited", async () => {
+    const unlimited = await sourceAt("cities-inview", "all", western, Infinity);
+    // More than the 400 choice below it, so a finite cap standing in for Unlimited shows.
+    expect(unlimited.length).toBeGreaterThan(400);
   });
 });
