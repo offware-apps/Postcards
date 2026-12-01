@@ -36,6 +36,16 @@ describe("PostcardsFileSchema", () => {
     expect(r.success).toBe(false);
   });
 
+  it("accepts minute-precision stamps that earlier schema versions allowed", () => {
+    const r = PostcardsFileSchema.safeParse({
+      format: "postcards",
+      schemaVersion: 1,
+      exportedAt: "2024-05-01T10:00Z",
+      visits: [{ ...baseVisit(), addedAt: "2024-05-01T10:00+02:00" }],
+    });
+    expect(r.success).toBe(true);
+  });
+
   it("rejects a bad country id", () => {
     const bad = baseVisit();
     bad.place.countryId = "France";

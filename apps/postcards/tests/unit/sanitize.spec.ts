@@ -19,6 +19,11 @@ describe("sanitizeText (inert data)", () => {
     expect(sanitizeText("x".repeat(50), 10)).toHaveLength(10);
   });
 
+  it("caps length in code points, never splitting an emoji", () => {
+    expect(sanitizeText("a" + "😀".repeat(9), 10)).toBe("a" + "😀".repeat(9));
+    expect(sanitizeText("😀".repeat(12), 10)).toBe("😀".repeat(10));
+  });
+
   it("leaves ordinary text unchanged", () => {
     expect(sanitizeText("Paris, France")).toBe("Paris, France");
   });

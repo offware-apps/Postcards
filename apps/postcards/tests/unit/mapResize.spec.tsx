@@ -54,6 +54,7 @@ const { FakeMap, maps, sizes } = vi.hoisted(() => {
       return true;
     }
     addImage() {}
+    setMissingStyleImageResolver() {}
     listImages() {
       return [];
     }
@@ -84,6 +85,7 @@ vi.mock("maplibre-gl", () => {
     Popup: class {},
     LngLat: class {},
     addProtocol() {},
+    setWorkerUrl() {},
   };
   return { default: lib, ...lib };
 });

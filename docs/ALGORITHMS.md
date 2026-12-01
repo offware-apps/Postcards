@@ -727,7 +727,7 @@ rectangle), `trip-arcs`, `cities-all` (the full ~135k-point gazetteer dot field,
 
 **Marker images are rasterized lazily on demand.** Each symbol layer computes its `icon-image` name
 from feature properties — `pill-{cc}-{fav}`, `mon-{cat}-{seen}`, `air-{iata}-{wish}-{fav}`,
-`airport-all-dot` — and a single `styleimagemissing` handler (`MapView.tsx:851-867`) parses the
+`airport-all-dot` — and a single missing-image resolver (`map.setMissingStyleImageResolver`) parses the
 requested id and draws the image on a 2× canvas: `makeCityPill` (bare flag emoji with white halo,
 gold ⭐ for favourites), `makeMonumentPin` (per-category emoji/ring from `MONUMENT_STYLE`, filled +
 ✅ once seen), `makeAirportDot`, `makeAirportPin` (`MapView.tsx:89-213`). So only marker variants

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import maplibregl, {
-  type GeoJSONSource,
-  type Map as MlMap,
-  type StyleSpecification,
-  type FilterSpecification,
+import * as maplibregl from "maplibre-gl";
+import "../../lib/map-source/maplibreWorker";
+import type {
+  GeoJSONSource,
+  Map as MlMap,
+  StyleSpecification,
+  FilterSpecification,
 } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { feature } from "topojson-client";
@@ -1614,27 +1616,28 @@ export function MapView({
         }
       });
 
-      // Marker images, generated lazily on demand.
-      map.on("styleimagemissing", (e) => {
-        if (!map || map.hasImage(e.id)) return;
-        if (e.id.startsWith("pill-")) {
-          const [, cc, fav, wish] = e.id.split("-");
-          map.addImage(e.id, makeCityPill(cc ?? "", fav === "1", wish === "1"), { pixelRatio: 2 });
-        } else if (e.id.startsWith("mon-")) {
-          const [, cat, seen] = e.id.split("-");
-          map.addImage(e.id, makeMonumentPin(cat ?? "cultural", seen === "1"), { pixelRatio: 2 });
-        } else if (e.id === "airport-all-dot") {
-          map.addImage(e.id, makeAirportDot(), { pixelRatio: 2 });
-        } else if (e.id.startsWith("air-")) {
-          const [, iata, wish, fav] = e.id.split("-");
-          map.addImage(e.id, makeAirportPin(iata ?? "", wish === "1", fav === "1"), {
+      // Marker images, generated lazily on demand. MapLibre 6 only waits for an
+      // image added from this resolver; a `styleimagemissing` listener is too late.
+      map.setMissingStyleImageResolver((id) => {
+        if (!map || map.hasImage(id)) return;
+        if (id.startsWith("pill-")) {
+          const [, cc, fav, wish] = id.split("-");
+          map.addImage(id, makeCityPill(cc ?? "", fav === "1", wish === "1"), { pixelRatio: 2 });
+        } else if (id.startsWith("mon-")) {
+          const [, cat, seen] = id.split("-");
+          map.addImage(id, makeMonumentPin(cat ?? "cultural", seen === "1"), { pixelRatio: 2 });
+        } else if (id === "airport-all-dot") {
+          map.addImage(id, makeAirportDot(), { pixelRatio: 2 });
+        } else if (id.startsWith("air-")) {
+          const [, iata, wish, fav] = id.split("-");
+          map.addImage(id, makeAirportPin(iata ?? "", wish === "1", fav === "1"), {
             pixelRatio: 2,
           });
-        } else if (e.id === "station-all-dot") {
-          map.addImage(e.id, makeStationDot(), { pixelRatio: 2 });
-        } else if (e.id.startsWith("sta-")) {
-          const [, wish, fav] = e.id.split("-");
-          map.addImage(e.id, makeStationPin(wish === "1", fav === "1"), { pixelRatio: 2 });
+        } else if (id === "station-all-dot") {
+          map.addImage(id, makeStationDot(), { pixelRatio: 2 });
+        } else if (id.startsWith("sta-")) {
+          const [, wish, fav] = id.split("-");
+          map.addImage(id, makeStationPin(wish === "1", fav === "1"), { pixelRatio: 2 });
         }
       });
 

@@ -18,8 +18,8 @@ datasets come from, see [Data and Provenance](Data-and-Provenance.md).
 - **Stack**: React 19 + TypeScript + Vite → PWA, wrapped for native iOS/Android by
   Capacitor. MapLibre GL + PMTiles, IndexedDB (`idb`), Zustand, Zod. No Google, no
   backend.
-- **Package manager**: `pnpm@10.33.0` (pinned via `packageManager`).
-- **Node**: 22 (`.nvmrc`; CI uses `node-version: 22`).
+- **Package manager**: `pnpm@12.23.0` (pinned via `packageManager`).
+- **Node**: 24 (`.nvmrc`; CI uses `node-version: 24`).
 - **License**: AGPL-3.0-or-later (open source, non-commercial intent).
 - **Tests**: Vitest (unit) + Playwright (e2e, including an axe-core WCAG 2.1 AA gate).
 
@@ -27,8 +27,8 @@ datasets come from, see [Data and Provenance](Data-and-Provenance.md).
 
 ## Prerequisites
 
-- Node.js **22** (`nvm use` reads `.nvmrc`).
-- **pnpm** 10.33.0 (`corepack enable` then `corepack use pnpm@10.33.0`, or install
+- Node.js **24** (`nvm use` reads `.nvmrc`).
+- **pnpm** 12.23.0 (`corepack enable` then `corepack use pnpm@12.23.0`, or install
   pnpm directly).
 - For native builds only: Xcode (iOS) / Android Studio (Android). See
   [`docs/NATIVE-BUILDS.md`](../docs/NATIVE-BUILDS.md).
@@ -167,7 +167,7 @@ Two GitHub Actions workflows under `.github/workflows/`:
 
 - **`tests.yml`** — the quality-gate workflow. On every push (to the deploy branch) and
   every pull request it runs, in order: `typecheck` → unit tests → install Playwright
-  Chromium → e2e tests (including the a11y gate). Node 22, pnpm via
+  Chromium → e2e tests (including the a11y gate). Node 24, pnpm via
   `pnpm/action-setup`, `pnpm install --frozen-lockfile`.
 - **`pages.yml`** — builds with `VITE_BASE=/Postcards/` and deploys the PWA to GitHub
   Pages. See [Publishing](Publishing.md).
@@ -185,7 +185,7 @@ Postcards/
 ├── README.md                     # project overview
 ├── package.json                  # workspace root (proxies dev/build/test to the app)
 ├── pnpm-workspace.yaml           # workspace globs: apps/*, packages/*
-├── .nvmrc                        # Node 22
+├── .nvmrc                        # Node 24
 ├── .specify/                     # Spec Kit engine (see "Workflow" below)
 │   ├── memory/constitution.md    # the constitution (source of truth for principles)
 │   ├── templates/                # spec / plan / tasks / checklist templates

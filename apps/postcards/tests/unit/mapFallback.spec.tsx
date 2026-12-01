@@ -16,6 +16,7 @@ vi.mock("maplibre-gl", () => {
     Popup: class {},
     LngLat: class {},
     addProtocol() {},
+    setWorkerUrl() {},
   };
   return { default: lib, ...lib };
 });

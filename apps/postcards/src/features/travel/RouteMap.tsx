@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import maplibregl, { type StyleSpecification } from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
+import "../../lib/map-source/maplibreWorker";
+import type { StyleSpecification } from "maplibre-gl";
 import { getReferenceData } from "../../lib/reference/referenceData";
 import { useSettings } from "../../lib/store/useSettings";
 import { usePrefersReducedMotion } from "../../lib/hooks/usePrefersReducedMotion";

@@ -27,21 +27,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
-      - name: Set up JDK 17
-        # AGP 8.2.1 (android/build.gradle) targets JDK 17; gradlew self-bootstraps
-        # its own Gradle, so no system Gradle is needed.
-        uses: actions/setup-java@v4
+      - name: Set up JDK 21
+        # Capacitor 7+ and AGP 8.13.0 (android/build.gradle) need JDK 21; gradlew
+        # self-bootstraps its own Gradle, so no system Gradle is needed.
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
           cache: gradle
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -77,7 +77,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Upload the APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: postcards-apk
           path: ${{ runner.temp }}/postcards.apk
