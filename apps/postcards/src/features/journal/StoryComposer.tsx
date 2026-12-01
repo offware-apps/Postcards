@@ -4,7 +4,13 @@ import { useVisits } from "../../lib/store/useVisits";
 import { useTrips } from "../../lib/store/useTrips";
 import { useUi } from "../../lib/store/useUi";
 import { useToast } from "../../lib/store/useToast";
-import { placeKey, MAX_PHOTOS_PER_STORY, MAX_TAGS_PER_STORY, MAX_TAG_LEN } from "../../lib/schema/helpers";
+import {
+  isCalendarDay,
+  placeKey,
+  MAX_PHOTOS_PER_STORY,
+  MAX_TAGS_PER_STORY,
+  MAX_TAG_LEN,
+} from "../../lib/schema/helpers";
 import { sanitizeText } from "../../lib/schema/sanitize";
 import type { Photo, PlaceRef } from "../../lib/schema/models";
 import { fileToPostcard } from "../../lib/image/downscale";
@@ -179,7 +185,9 @@ export function StoryComposer({ storyId, onClose }: { storyId: string | null; on
 
   // A postcard needs SOMETHING to say — a title, some text, or a photo. Place is optional.
   const hasContent = !!(sanitizeText(title, 200) || sanitizeText(text, 8000) || photos.length);
-  const canSave = !!date && hasContent;
+  // Each day filled in must be a full real YYYY-MM-DD, as the backup file requires
+  // (`max` does not stop a five-digit year typed in); the end day may stay empty.
+  const canSave = isCalendarDay(date) && (!endDate || isCalendarDay(endDate)) && hasContent;
 
   // Crash-safe draft: mirror the (photo-less) text fields so leaving and returning
   // never loses typed content. Transient device state only; cleared on save.

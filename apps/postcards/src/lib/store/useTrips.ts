@@ -1,9 +1,25 @@
 import { create } from "zustand";
-import { backfillUpdatedAt, stampDeletion, stampNow } from "../schema/helpers";
+import {
+  backfillUpdatedAt,
+  calendarDateOrNull,
+  editedDate,
+  isCalendarDate,
+  placeKey,
+  stampDeletion,
+  stampNow,
+} from "../schema/helpers";
 import type { PlaceRef, TravelMode, Trip } from "../schema/models";
 import * as db from "../db/tripsDb";
 import * as visitsDb from "../db/visitsDb";
 import { uuid } from "./uuid";
+
+/** The first non-empty entry of `dates` (a day, month or year): the date the trip
+ *  composer gives a trip whose stops are dated. */
+const firstDate = (dates: (string | null)[] | undefined): string | null => dates?.find((d) => d) ?? null;
+
+/** Whether two stop lists name the same places in the same order. */
+const sameStops = (a: PlaceRef[], b: PlaceRef[]): boolean =>
+  a.length === b.length && a.every((p, i) => placeKey(p) === placeKey(b[i]!));
 
 /** Now, as the ISO stamp written to `updatedAt` on every mutating path (spec 013). */
 
@@ -61,6 +77,12 @@ export const useTrips = create<TripsState>((set, get) => ({
     note = null,
     name = null,
   }) {
+    // A date of a shape the file schema refuses (a five-digit year) would fail every
+    // export; one naming no real day loads as undated. Either reads as none here.
+    stopDates = stopDates?.map(calendarDateOrNull);
+    // TripComposer dates a trip by its first dated stop, so a non-empty refused date
+    // falls back to the first stop date that survived rather than leaving it undated.
+    date = calendarDateOrNull(date) ?? (date ? firstDate(stopDates) : null);
     const at = new Date().toISOString();
     const trip: Trip = {
       tripId: uuid(),
@@ -92,6 +114,33 @@ export const useTrips = create<TripsState>((set, get) => ({
   async updateTrip(tripId, changes) {
     const existing = get().trips.find((t) => t.tripId === tripId);
     if (!existing) return;
+    // A date the backup file's schema would refuse keeps the stored one (a trip may
+    // be dated by year or month too, hence `isCalendarDate`); an empty one still
+    // clears. Stop dates first, since the trip's date can fall back to them below.
+    if (changes.stopDates) {
+      // A stop's stored date is kept by position, so only while the stop list is
+      // unchanged: after a change, position i is another stop and the entry is none.
+      // A trip with no `stops` key is the two-stop list [from, to].
+      const unmoved =
+        !changes.stops || sameStops(changes.stops, existing.stops ?? [existing.from, existing.to]);
+      const priorDates = unmoved ? existing.stopDates : undefined;
+      changes = {
+        ...changes,
+        stopDates: changes.stopDates.map((d, i) => editedDate(d, priorDates?.[i], isCalendarDate)),
+      };
+    }
+    if (changes.date !== undefined) {
+      // As in addTrip: where stop dates are sent too, a refused date becomes the
+      // first stop date that survived. With none left, the trip is undated, unless
+      // it had no stop dates before: its own date is then its only one, and stays.
+      // Without stop dates, a refused date keeps the stored one.
+      const refused = !!changes.date && !isCalendarDate(changes.date);
+      const date =
+        refused && changes.stopDates
+          ? (firstDate(changes.stopDates) ?? (existing.stopDates?.some((d) => d) ? null : existing.date))
+          : editedDate(changes.date, existing.date, isCalendarDate);
+      changes = { ...changes, date };
+    }
     const updated: Trip = { ...existing, ...changes, updatedAt: stampNow() };
     // Normalize an edited folder label: trim it, and drop the key entirely when
     // cleared so we never persist an empty `name` (the schema forbids it).
