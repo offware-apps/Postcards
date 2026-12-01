@@ -828,6 +828,9 @@ export const en = {
   "search.results_other": "{count} results",
   "search.resultsAria": "Search results",
   "search.addChip": "Add",
+  "search.kind.city": "City",
+  "search.kind.heritage": "Heritage site",
+  "search.markedVisited": "{name} marked visited",
   "search.addOwn": "Not here? Add “{q}” as your own place",
   "search.notInData": "“{q}” isn't in the loaded data.",
 

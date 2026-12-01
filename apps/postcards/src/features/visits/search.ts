@@ -1,5 +1,14 @@
 import type { PlaceRef } from "../../lib/schema/models";
 import type { ReferenceData } from "../../lib/reference/types";
+import type { MessageKey, TParams } from "../../lib/i18n/core";
+
+type Translate = (key: MessageKey, params?: TParams) => string;
+
+/** The kind label, then the parts of where the place is that exist: `City · Ohio, United States`. */
+function detailLine(kind: string, ...where: (string | undefined)[]): string {
+  const place = where.filter(Boolean).join(", ");
+  return place ? `${kind} · ${place}` : kind;
+}
 
 export interface SearchResult {
   place: PlaceRef;
@@ -12,29 +21,37 @@ export interface SearchResult {
  * Returns PlaceRefs ready to log. Aggregator-only: results come from reference
  * data; nothing is invented (FR-016 handled by the caller when empty).
  */
-export function searchPlaces(ref: ReferenceData, query: string, limit = 8): SearchResult[] {
+export function searchPlaces(
+  ref: ReferenceData,
+  query: string,
+  t: Translate,
+  limit = 8,
+): SearchResult[] {
   const q = query.trim();
   if (!q) return [];
 
   const countryResults: SearchResult[] = ref.searchCountries(q, limit).map((c) => ({
     place: { kind: "country", id: c.iso2, name: c.name, countryId: c.iso2 },
-    detail: "Country",
+    detail: t("places.meta.country"),
   }));
 
   const cityResults: SearchResult[] = ref.searchCities(q, limit).map((c) => {
     const country = ref.countryByIso2(c.countryIso2);
     return {
       place: { kind: "city", id: c.id, name: c.name, countryId: c.countryIso2 },
-      detail: country ? `City · ${country.name}` : "City",
+      detail: detailLine(
+        t("search.kind.city"),
+        c.subdivisionId ? ref.subdivisionById(c.subdivisionId)?.name : undefined,
+        country?.name,
+      ),
     };
   });
 
   const airportResults: SearchResult[] = ref.searchAirports(q, limit).map((a) => {
     const country = ref.countryByIso2(a.countryIso2);
-    const where = [a.city, country?.name].filter(Boolean).join(", ");
     return {
       place: { kind: "airport", id: a.id, name: `${a.name} (${a.id})`, countryId: a.countryIso2 },
-      detail: where ? `Airport · ${where}` : "Airport",
+      detail: detailLine(t("places.meta.airport"), a.city, country?.name),
     };
   });
 
@@ -42,7 +59,7 @@ export function searchPlaces(ref: ReferenceData, query: string, limit = 8): Sear
     const country = ref.countryByIso2(h.countryIso2);
     return {
       place: { kind: "heritage", id: h.id, name: h.name, countryId: h.countryIso2 },
-      detail: country ? `Heritage site · ${country.name}` : "Heritage site",
+      detail: detailLine(t("search.kind.heritage"), country?.name),
     };
   });
 
@@ -51,7 +68,7 @@ export function searchPlaces(ref: ReferenceData, query: string, limit = 8): Sear
     const country = ref.countryByIso2(s.countryIso2);
     return {
       place: { kind: "station", id: s.id, name: s.name, countryId: s.countryIso2 },
-      detail: country ? `Station · ${country.name}` : "Station",
+      detail: detailLine(t("places.meta.station"), country?.name),
     };
   });
 
@@ -96,7 +113,7 @@ export function searchPlaces(ref: ReferenceData, query: string, limit = 8): Sear
     const cName = topCountry.name;
     const her: SearchResult[] = ref.heritageOf(iso2).slice(0, limit).map((h) => ({
       place: { kind: "heritage", id: h.id, name: h.name, countryId: iso2 },
-      detail: `Heritage site · ${cName}`,
+      detail: detailLine(t("search.kind.heritage"), cName),
     }));
     const air: SearchResult[] = ref
       .allAirports()
@@ -104,18 +121,18 @@ export function searchPlaces(ref: ReferenceData, query: string, limit = 8): Sear
       .slice(0, limit)
       .map((a) => ({
         place: { kind: "airport", id: a.id, name: `${a.name} (${a.id})`, countryId: iso2 },
-        detail: `Airport · ${[a.city, cName].filter(Boolean).join(", ")}`,
+        detail: detailLine(t("places.meta.airport"), a.city, cName),
       }));
     const sta: SearchResult[] = ref
       .stationsOf(iso2)
       .slice(0, limit)
       .map((s) => ({
         place: { kind: "station" as const, id: s.id, name: s.name, countryId: iso2 },
-        detail: `Station · ${cName}`,
+        detail: detailLine(t("places.meta.station"), cName),
       }));
     const country: SearchResult = {
       place: { kind: "country", id: iso2, name: cName, countryId: iso2 },
-      detail: "Country",
+      detail: t("places.meta.country"),
     };
     const seen = new Set<string>();
     return [country, ...her, ...air, ...sta, ...ranked]

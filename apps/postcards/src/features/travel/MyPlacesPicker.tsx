@@ -43,13 +43,13 @@ export function MyPlacesPicker({
   const searchRows = useMemo(() => {
     const s = dq.trim();
     if (!s) return null;
-    return searchPlaces(ref, s, 12)
+    return searchPlaces(ref, s, t, 12)
       .filter(
         (r) =>
           r.place.kind === "airport" || r.place.kind === "city" || r.place.kind === "station",
       )
       .map((r) => ({ place: r.place, detail: r.detail }));
-  }, [ref, dq]);
+  }, [ref, dq, t]);
 
   return (
     <div className="myplaces-picker">

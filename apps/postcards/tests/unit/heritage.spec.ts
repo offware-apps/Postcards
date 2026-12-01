@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { initReferenceDataSync } from "../../src/lib/reference/referenceData";
 import { computeCountryCoverage } from "../../src/features/stats/computeStats";
 import { searchPlaces } from "../../src/features/visits/search";
+import { translate } from "../../src/lib/i18n/core";
 import { coordsOf } from "../../src/features/travel/distance";
 import type { HeritageSite } from "../../src/lib/reference/types";
 import type { Visit } from "../../src/lib/schema/models";
@@ -48,7 +49,7 @@ describe("reference: heritage sites", () => {
   });
 
   it("surfaces heritage sites in the unified place search", () => {
-    const results = searchPlaces(ref, "Mont-Saint");
+    const results = searchPlaces(ref, "Mont-Saint", (key, params) => translate("en", key, params));
     expect(results.some((r) => r.place.kind === "heritage" && r.place.id === "Q2")).toBe(true);
   });
 });

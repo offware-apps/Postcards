@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { getReferenceData } from "../../src/lib/reference/referenceData";
 import { computeCoverage, computeCountryCoverage } from "../../src/features/stats/computeStats";
 import { searchPlaces } from "../../src/features/visits/search";
+import { translate } from "../../src/lib/i18n/core";
 import { airportPoints } from "../../src/features/map/visitedLayers";
 import type { Visit } from "../../src/lib/schema/models";
 import type { Airport } from "../../src/lib/reference/types";
@@ -52,7 +53,7 @@ describe("bundled airports gazetteer (OpenFlights, IATA-coded)", () => {
   });
 
   it("surfaces airports in unified place search, labelled with city/country", () => {
-    const results = searchPlaces(ref, "JFK");
+    const results = searchPlaces(ref, "JFK", (key, params) => translate("en", key, params));
     const jfk = results.find((r) => r.place.kind === "airport" && r.place.id === "JFK");
     expect(jfk).toBeDefined();
     expect(jfk!.detail).toContain("Airport");

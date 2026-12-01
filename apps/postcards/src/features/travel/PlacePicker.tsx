@@ -35,9 +35,9 @@ export function PlacePicker({
   // immediately; the search runs in an interruptible follow-up render.
   const dq = useDeferredValue(q);
   const results = useMemo(() => {
-    const all = searchPlaces(ref, dq);
+    const all = searchPlaces(ref, dq, t);
     return include ? all.filter((r) => include.includes(r.place.kind)) : all;
-  }, [ref, dq, include]);
+  }, [ref, dq, include, t]);
   const open = q.trim().length >= 1 && !value && results.length > 0;
 
   function choose(place: PlaceRef) {
@@ -57,7 +57,7 @@ export function PlacePicker({
     } else if (e.key === "Enter") {
       // Deferred results can lag a fast typist by a keystroke — recompute
       // synchronously for the action so Enter never picks stale or nothing.
-      const fresh = searchPlaces(ref, q);
+      const fresh = searchPlaces(ref, q, t);
       const list = q === dq ? results : include ? fresh.filter((r) => include.includes(r.place.kind)) : fresh;
       const r = list[active >= 0 && active < list.length ? active : 0];
       if (r) choose(r.place);
