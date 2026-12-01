@@ -5,13 +5,13 @@ import type { PlaceRef, Trip, Visit } from "../../src/lib/schema/models";
 
 const ref = getReferenceData();
 
-function visit(name: string, note: string | null): Visit {
+function visit(name: string, note: string | null, status: Visit["status"] = "visited"): Visit {
   return {
     visitId: crypto.randomUUID(),
     place: { kind: "city", id: "x", name, countryId: "FR" },
     date: null,
     note,
-    status: "visited" as const,
+    status,
     favorite: false,
     addedAt: new Date().toISOString(),
   };
@@ -23,6 +23,40 @@ describe("toMarkdown", () => {
     expect(md).toContain("# Places I've been");
     expect(md).toContain("| Place | Type | Country | Date |");
     expect(md).toContain("Paris");
+  });
+
+  it("lists visited places only and counts one country in the singular", () => {
+    const paris = { ...visit("Paris", null), place: { kind: "city" as const, id: "2988507", name: "Paris", countryId: "FR" } };
+    const tokyo = { ...visit("Tokyo", null, "wishlist"), place: { kind: "city" as const, id: "1850147", name: "Tokyo", countryId: "JP" } };
+    const md = toMarkdown([paris, tokyo], [], ref);
+    expect(md).toContain("| Paris |");
+    expect(md).not.toContain("Tokyo");
+    // Japan is only on the want-list, so it is not counted either.
+    expect(md).toContain("**1 country**");
+    expect(md).toContain("**1 city**");
+  });
+
+  it("keeps the plural for zero", () => {
+    const md = toMarkdown([], [], ref);
+    expect(md).toContain("**0 countries**");
+    expect(md).toContain("**0 cities**");
+  });
+
+  it("counts one trip in the singular", () => {
+    const P = (id: string, cc: string): PlaceRef => ({ kind: "country", id, name: id, countryId: cc });
+    const trip = {
+      tripId: "t",
+      from: P("France", "FR"),
+      to: P("Japan", "JP"),
+      mode: "flight",
+      date: "2024-03",
+      carrier: null,
+      note: null,
+      addedAt: "2024-03-01T00:00:00.000Z",
+    } as Trip;
+    const md = toMarkdown([], [trip], ref);
+    expect(md).toContain("**1 trip**");
+    expect(md).not.toContain("**1 trips**");
   });
 
   it("escapes pipes so free text cannot break the table", () => {

@@ -59,7 +59,7 @@ function pct(part: number, total: number): number {
 }
 
 /** Coverage counts only places actually visited — never the wishlist. */
-function onlyVisited(visits: Visit[]): Visit[] {
+export function onlyVisited(visits: Visit[]): Visit[] {
   return visits.filter((v) => v.status !== "wishlist");
 }
 
