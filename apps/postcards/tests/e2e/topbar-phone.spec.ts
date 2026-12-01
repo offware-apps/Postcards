@@ -30,5 +30,4 @@ test("control icons are drawn, not emoji", async ({ page }) => {
     expect(await b.textContent()).not.toMatch(/\p{Extended_Pictographic}/u);
   }
   await expect(page.locator(".search-icon svg")).toBeVisible();
-  await expect(page.locator(".topbar-star .star-glyph svg")).toBeVisible();
 });

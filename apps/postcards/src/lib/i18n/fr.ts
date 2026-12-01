@@ -35,8 +35,6 @@ export const fr: Messages = {
   "topbar.goToMap": "Aller à la carte",
   "topbar.install": "Installer l'appli",
   "topbar.installAria": "Installer l'application",
-  "topbar.githubStar": "Mettre une étoile à Postcards sur GitHub",
-  "topbar.github": "GitHub",
   "topbar.howItWorks": "Comment ça marche",
   "topbar.settings": "Réglages",
 
@@ -166,15 +164,12 @@ export const fr: Messages = {
   "stats.continents.count": "{visited} continents sur {total}",
   "stats.totalsAria": "Vos totaux",
   "stats.kpi.visitedTitle": "Voir vos lieux visités",
-  "stats.kpi.cities": "villes",
-  "stats.kpi.countries": "pays",
   "stats.kpi.bigCities": "grandes villes",
   "stats.kpi.megaCities": "mégapoles",
   "stats.kpi.airports": "aéroports",
   "stats.kpi.stations": "gares",
   "stats.kpi.monuments": "monuments",
   "stats.kpi.monumentsTitle": "Voir la liste des monuments",
-  "stats.kpi.countriesTitle": "Voir vos pays",
   "stats.byContinent.title": "Par continent",
   "stats.bands.title": "Par taille de ville",
   "stats.bands.mega": "mégapoles (1M+)",
@@ -233,10 +228,6 @@ export const fr: Messages = {
   "statStrip.totalsAria": "Vos totaux",
   "statStrip.countries": "pays",
   "statStrip.been": "visités",
-  "statStrip.airports": "aéroports",
-  "statStrip.stations": "gares",
-  "statStrip.want": "envies",
-  "statStrip.fav": "favoris",
   "statStrip.openAria": "Ouvrir vos {label}",
   "statStrip.visitedAria": "{num} sur {den} {label} visités ({pct}) — ouvrir vos {label}",
 
@@ -1073,6 +1064,7 @@ export const fr: Messages = {
   "shortcuts.escape": "Fermer / effacer la recherche",
   "attribution.label": "Sources des données :",
   "about.version": "Version {version}",
+  "about.source": "Code source sur GitHub",
   "about.gotIt": "Compris",
 
   // ── First-run intro ──────────────────────────────────────────────────────

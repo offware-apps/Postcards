@@ -97,14 +97,6 @@ export function SearchIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-export function StarIcon({ size = 15 }: { size?: number }) {
-  return (
-    <svg {...common} width={size} height={size} fill="currentColor" strokeWidth={1.2}>
-      <path d="M12 3.2 14.7 8.8l6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" />
-    </svg>
-  );
-}
-
 export function CityIcon({ size = 15 }: { size?: number }) {
   return (
     <svg {...common} width={size} height={size} strokeWidth={2}>

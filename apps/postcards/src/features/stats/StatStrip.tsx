@@ -64,44 +64,28 @@ function Counter({
   );
 }
 
-/** Compact counter strip. Every counter is a shortcut: tap it to open the
- *  matching Places view (been → visited cities, want → wishlist, fav → favourites…). */
+/** Compact counter strip: the two numbers you show a friend, countries and
+ *  cities. Each is a shortcut to the matching Places view; the want list and
+ *  favourites live in Places, airports and stations in Places and Stats. */
 export function StatStrip() {
   const t = useT();
   const ref = useMemo(() => getReferenceData(), []);
   const visits = useVisits((s) => s.visits);
   const scope = useSettings((s) => s.countryScope);
 
-  const stats = useMemo(() => {
-    const cov = computeCoverage(visits, ref, scope);
-    let want = 0;
-    let fav = 0;
-    for (const v of visits) {
-      if (v.status === "wishlist") want++;
-      if (v.favorite) fav++;
-    }
-    return { cov, want, fav };
-  }, [visits, ref, scope]);
+  const cov = useMemo(() => computeCoverage(visits, ref, scope), [visits, ref, scope]);
 
   return (
     <div className="stat-strip" aria-label={t("statStrip.totalsAria")}>
       <Counter
-        num={stats.cov.countriesVisited}
-        den={stats.cov.worldCountryCount}
-        pct={stats.cov.worldPct}
+        num={cov.countriesVisited}
+        den={cov.worldCountryCount}
+        pct={cov.worldPct}
         label={t("statStrip.countries")}
         view="countries"
       />
       <span className="ss-sep" aria-hidden />
-      <Counter num={stats.cov.citiesVisited} label={t("statStrip.been")} cls="ss-been" view="visitedCities" />
-      {stats.cov.stationsVisited > 0 && (
-        <Counter num={stats.cov.stationsVisited} label={t("statStrip.stations")} cls="ss-sta" view="stations" />
-      )}
-      {stats.cov.airportsVisited > 0 && (
-        <Counter num={stats.cov.airportsVisited} label={t("statStrip.airports")} cls="ss-air" view="airports" />
-      )}
-      <Counter num={stats.want} label={t("statStrip.want")} cls="ss-want" view="wishlist" />
-      <Counter num={stats.fav} label={t("statStrip.fav")} cls="ss-fav" view="favorites" />
+      <Counter num={cov.citiesVisited} label={t("statStrip.been")} cls="ss-been" view="visitedCities" />
     </div>
   );
 }

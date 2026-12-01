@@ -531,12 +531,12 @@ Consumers:
 
 - `StatsView.tsx` renders `countriesVisited`, then `formatPercent(worldPct)` with the label "of
   {worldCountryCount} UN member states" or "…countries & territories" depending on scope, plus
-  cities/airports/monuments tiles (airports and monuments tiles only appear when > 0). It memoizes
+  big-city, megacity, station, airport and monument tiles, each only when > 0. It memoizes
   on `[visits, ref, scope, gazGen]` — `gazGen` is the gazetteer generation counter, bumped when the
   full 135k-city gazetteer replaces the bundled core set, which changes per-country denominators
   (see section 3.4).
-- `StatStrip.tsx` shows `countriesVisited/worldCountryCount` as "countries" plus been/want/fav
-  counters; every counter is a shortcut into the matching Places view.
+- `StatStrip.tsx` shows `countriesVisited/worldCountryCount` as "countries" plus a "been"
+  counter of visited cities; each counter is a shortcut into the matching Places view.
 - `PassportScreen.tsx#exportPoster()` uses `computeCoverage` for the poster caption (countries +
   cities).
 

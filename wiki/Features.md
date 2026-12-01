@@ -20,8 +20,8 @@ seam) see [Architecture](Architecture.md); for the portable file shape see the
 ## Navigation & shell
 
 The app is one screen with a persistent shell: a **top bar** (brand → map, a global place
-[search](#places), the online/offline chip, an optional PWA **Install** button, a GitHub star link,
-a **How it works** modal, and **Settings**) and a **bottom nav** of five sections:
+[search](#places), the online/offline chip, an optional PWA **Install** button, a **How it works**
+modal ending on a link to the source code, and **Settings**) and a **bottom nav** of five sections:
 
 | Section | Shortcut | What it is |
 |---------|----------|------------|
@@ -125,12 +125,13 @@ it; the selected row exposes a 📖 guide button and the state toggles.
 
 The **Stats** screen turns your log into "how much of the world?":
 
-- **Coverage hero** — a ring of countries visited / world total, with a floor so a real visit never
-  reads a discouraging 0%. A **country-scope toggle** switches the denominator between all
+- **Coverage bars** — countries visited / world total, and cities visited / every city in the
+  gazetteer, each with a floor so a real visit never reads a discouraging 0%. A **country-scope toggle** switches the denominator between all
   countries & territories and UN members only, and is respected everywhere (stats, passport, poster).
 - **Continent constellation** — a lit dot per continent touched (Antarctica earns a dot only once
   visited), plus a per-continent progress grid (visited / total, %).
-- **KPI pills** — cities, airports (shown once you have one), and monuments visited.
+- **KPI pills** — big cities, megacities, stations, airports and monuments visited, each shown
+  once you have one; the countries and cities counts are the two bars above them.
 - **Records** — fun superlatives across visited cities: northernmost & southernmost, biggest by
   population, first and latest visit by date. City records fly the map when tapped.
 - **Travel totals** — trips, total distance, and a by-mode breakdown (mirrors the [Trips](#trips--boarding-pass-import) screen).
