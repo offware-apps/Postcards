@@ -853,8 +853,8 @@ function overlayLayers(basemap: Basemap, dark: boolean): StyleSpecification["lay
         // Your flags are ALWAYS drawn (overlap allowed) — never hidden by collision
         // or by browse monuments/airports — because seeing everywhere you've been
         // is the whole point. Density is managed by "Show one city per area"
-        // (region-optimize) and by stacking a country's own flags into one at
-        // low zoom (stackSameCountry), not by dropping countries. The sort key
+        // (region-optimize), which also stacks a country's own flags into one
+        // at low zoom (stackSameCountry), not by dropping countries. The sort key
         // (favourites, then each country's main city, then population) is set
         // for the mode by applyMarkerOverlap, with "Show every place at once":
         // OFF re-enables thinning.
@@ -879,7 +879,7 @@ export function MapView({
   mode = "all",
   showTowns = false,
   showCountries = false,
-  maxMarkers = 250,
+  maxMarkers = 100,
   optimizeMarkers = false,
   showAllMarkers = false,
   reduceMapWork = false,
@@ -1215,12 +1215,18 @@ export function MapView({
     const gran = optimizeMarkersRef.current ? optimizeGranularity(map.getZoom()) : undefined;
     // Same-country flags that would sit on each other collapse into one
     // (stackSameCountry), measured at the zoom rounded down to a half step so
-    // a pan or a small zoom does not rebuild the sources.
+    // a pan or a small zoom does not rebuild the sources. Visited flags stack
+    // only while "Show one city per area" is on: off, every visited city keeps
+    // its own, though with "Show every place at once" off the layer's collision
+    // still hides a flag that overlaps another (applyMarkerOverlap). The
+    // want-list flags below stack either way.
     const stackZoom = Math.floor(map.getZoom() * 2) / 2;
     const optTag =
       (optimizeMarkersRef.current ? `opt:${gran ?? "all"}|` : "all|") + `z${stackZoom}|`;
+    // With "Show one city per area" off, nothing in the visited flags depends
+    // on the zoom: keep it out of their key so zooming does not rebuild the source.
     const citiesKey =
-      optTag +
+      (optimizeMarkersRef.current ? optTag : "all|") +
       vis
         .filter(
           (v) => v.status !== "wishlist" && (v.place.kind === "city" || v.place.kind === "custom"),
@@ -1231,7 +1237,8 @@ export function MapView({
     if (citiesKey !== lastCitiesKey.current) {
       lastCitiesKey.current = citiesKey;
       const base = visitedCityPoints(vis, ref);
-      const fc = stackSameCountry(gran ? optimizeVisitedPoints(base, gran) : base, stackZoom);
+      const optimized = gran ? optimizeVisitedPoints(base, gran) : base;
+      const fc = optimizeMarkersRef.current ? stackSameCountry(optimized, stackZoom) : optimized;
       (map.getSource("cities") as GeoJSONSource | undefined)?.setData(fc);
       // Warm the flag images up front — a later zoom-out must not have to fetch
       // any visited flag's image before it can paint (the "load in late" bug).
@@ -1246,7 +1253,8 @@ export function MapView({
         .join("|");
     if (wishKey !== lastWishKey.current) {
       lastWishKey.current = wishKey;
-      // Want-list cities get the SAME zoom-aware region optimisation as visited.
+      // Want-list cities get the same zoom-aware region optimisation as visited,
+      // and still stack same-country flags with "Show one city per area" off.
       const wbase = wishlistCityPoints(vis, ref);
       const wfc = stackSameCountry(gran ? optimizeVisitedPoints(wbase, gran) : wbase, stackZoom);
       (map.getSource("wishlist") as GeoJSONSource | undefined)?.setData(wfc);
@@ -1439,10 +1447,13 @@ export function MapView({
         .filter((v) => v.place.kind === "city" && visitMatches(v))
         .map((v) => v.place.id),
     );
+    // The white browse dots (source cities-inview) take a quarter of the marker
+    // cap (Infinity stays Infinity), so they stay sparser than your flags;
+    // airports, stations and monuments (applyViewportPoi) keep the whole cap.
     const cities = markerCitiesInView(
       ref.allCities(),
       bounds,
-      maxMarkersRef.current,
+      Math.floor(maxMarkersRef.current / 4),
       statuses,
       personalIds,
       minPopRef.current,
