@@ -51,8 +51,8 @@ export const PlaceRefSchema = z
       // U+200B) sanitizes to "" and would poison the file — reject it clearly instead.
       .refine((s) => s.length > 0, { message: "Name is empty once sanitized" }),
     countryId: isoCountryId,
-    // Coordinates carried on the record itself — only used by kind "custom"
-    // (user-authored points have no reference-data entry to look coords up in).
+    // Coordinates carried on the record itself: a "custom" point's own (it has
+    // no reference-data entry), or the ones stampPlaceCoords saved on another kind.
     lat: z.number().min(-90).max(90).optional(),
     lon: z.number().min(-180).max(180).optional(),
     // Population the user typed for a "custom" point (their own place has no
