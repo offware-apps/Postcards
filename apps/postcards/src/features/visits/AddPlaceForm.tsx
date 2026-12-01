@@ -107,7 +107,7 @@ export function AddPlaceForm({
 
   async function save() {
     const id = `custom-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Math.random().toString(36).slice(2, 7)}`;
-    await addVisit({
+    const visit = await addVisit({
       place: {
         kind: "custom",
         id,
@@ -118,6 +118,8 @@ export function AddPlaceForm({
         ...(parsedPop != null ? { population: parsedPop } : {}),
       },
     });
+    // A refused save keeps the form open with what was typed; the store has said why.
+    if (!visit) return;
     if (parsed) useUi.getState().flyTo(parsed.lon, parsed.lat);
     onDone();
   }

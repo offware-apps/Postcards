@@ -245,7 +245,12 @@ export function Backup() {
       return;
     }
     try {
-      const { added, updated } = await useVisits.getState().mergeVisits(places);
+      const merged = await useVisits.getState().mergeVisits(places);
+      if (!merged) {
+        setMessage({ kind: "err", text: t("backup.msg.saveErr") });
+        return;
+      }
+      const { added, updated } = merged;
       const skip = skipped ? t("backup.msg.skipped", { count: skipped }) : "";
       setMessage({
         kind: "ok",

@@ -301,16 +301,18 @@ export function TravelScreen() {
     // `name` is stamped like the other fields; an emptied label clears the folder.
     const fields = { from, to, mode, date: date || null, note: note.trim() || null, name: name.trim() || undefined };
     // Undo puts back the one trip it changed, as a fresh write, so it also holds
-    // once a sync has pushed the change it undoes.
+    // once a sync has pushed the change it undoes. A refused save keeps the form
+    // open and shows no toast over the store's own, which says why.
     if (editingId) {
       const before = useTrips.getState().trips.find((x) => x.tripId === editingId);
-      await updateTrip(editingId, fields);
+      if (!(await updateTrip(editingId, fields))) return;
       showToast(
         t("travel.toast.updated", { from: endpointLabel(from), to: endpointLabel(to) }),
         before && (() => restoreTrip(before)),
       );
     } else {
       const added = await addTrip(fields);
+      if (!added) return;
       showToast(t("travel.toast.added", { from: endpointLabel(from), to: endpointLabel(to) }), () =>
         removeTrip(added.tripId),
       );
@@ -393,6 +395,8 @@ export function TravelScreen() {
           date: leg.date,
           note: leg.flight ? `Flight ${leg.flight}` : null,
         });
+        // Refused: stop, and leave the store's toast up; the legs before it are saved.
+        if (!trip) return;
         added.push(trip.tripId);
       } else {
         skipped.push(`${leg.codes[0]}→${leg.codes[1]}`);

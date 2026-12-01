@@ -12,6 +12,7 @@ import { sanitizeText } from "../schema/sanitize";
 import * as db from "../db/visitsDb";
 import { stampPlaceCoords } from "../reference/placeCoords";
 import { uuid } from "./uuid";
+import { revertRecords, writeOrRevert, type RecordChange } from "./writeOrRevert";
 
 /** Now, as the ISO stamp written to `updatedAt` on every mutating path (spec 013). */
 
@@ -64,44 +65,47 @@ interface VisitsState {
   visits: Visit[];
   loaded: boolean;
   load: () => Promise<void>;
+  // Each write below resolves to false, an add to null, when the device refused
+  // it: writeOrRevert has then put the list back and shown why. A call with
+  // nothing to write resolves to true.
   addVisit: (input: {
     place: PlaceRef;
     date?: string | null;
     note?: string | null;
     status?: Visit["status"];
     favorite?: boolean;
-  }) => Promise<Visit>;
-  removeVisit: (visitId: string) => Promise<void>;
+  }) => Promise<Visit | null>;
+  removeVisit: (visitId: string) => Promise<boolean>;
   /** "+" semantics: none -> visited; wishlist -> becomes visited; visited -> removed. */
-  toggleVisit: (place: PlaceRef) => Promise<void>;
+  toggleVisit: (place: PlaceRef) => Promise<boolean>;
   /** "⚑" semantics: none -> wishlist; wishlist -> removed; visited -> untouched. */
-  toggleWish: (place: PlaceRef) => Promise<void>;
+  toggleWish: (place: PlaceRef) => Promise<boolean>;
   /** "★" on an existing record (visited or wishlist). */
-  toggleFavorite: (place: PlaceRef) => Promise<void>;
+  toggleFavorite: (place: PlaceRef) => Promise<boolean>;
   /** Append a photo to a visit's gallery. */
-  addPhoto: (visitId: string, photo: Photo) => Promise<void>;
+  addPhoto: (visitId: string, photo: Photo) => Promise<boolean>;
   /** Append several photos in ONE write — a multi-photo pick must not re-put
    *  the whole (multi-MB) record once per photo. */
-  addPhotos: (visitId: string, photos: Photo[]) => Promise<void>;
+  addPhotos: (visitId: string, photos: Photo[]) => Promise<boolean>;
   /** Remove the photo at `index` from a visit's gallery. */
-  removePhoto: (visitId: string, index: number) => Promise<void>;
+  removePhoto: (visitId: string, index: number) => Promise<boolean>;
   /** Set (or clear, with null) the caption on the photo at `index`. */
-  setPhotoCaption: (visitId: string, index: number, caption: string | null) => Promise<void>;
+  setPhotoCaption: (visitId: string, index: number, caption: string | null) => Promise<boolean>;
   /** Set or clear the visit's own date and/or note (FR-002). */
   setDetails: (
     visitId: string,
     details: { date?: string | null; note?: string | null; folder?: string | null },
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   /** Put ONE visit back (single-record undo): upsert by visitId, one write,
    *  never a rewrite of the entire visits table. */
-  restoreVisit: (visit: Visit) => Promise<void>;
+  restoreVisit: (visit: Visit) => Promise<boolean>;
   /** Merge imported places into the existing visits, upserting by (kind,id):
    *  a NON-destructive add (trips, stories, and any place not in the file are
    *  untouched; an existing place keeps its photos/note/addedAt). Returns how
    *  many were added vs updated. */
   mergeVisits: (
     incoming: { place: PlaceRef; status: Visit["status"]; favorite?: boolean; date?: string | null }[],
-  ) => Promise<{ added: number; updated: number }>;
+  ) => Promise<{ added: number; updated: number } | null>;
 }
 
 export const useVisits = create<VisitsState>((set, get) => ({
@@ -149,80 +153,89 @@ export const useVisits = create<VisitsState>((set, get) => ({
       updatedAt: stampNow(), // addedAt is immutable; updatedAt moves on every write
     };
     set({ visits: dedupeUpsert(get().visits, visit) });
-    await db.putVisit(visit);
-    return visit;
+    // A re-logged place is stored as a copy of `visit`: name the object the list holds.
+    const after = existing ? get().visits.find((v) => v.visitId === visit.visitId) : visit;
+    const saved = await writeOrRevertVisits(
+      () => db.putVisit(visit),
+      [{ before: existing, after }],
+    );
+    return saved ? visit : null;
   },
   async removeVisit(visitId) {
     const gone = get().visits.find((v) => v.visitId === visitId);
     set({ visits: get().visits.filter((v) => v.visitId !== visitId) });
-    await db.deleteVisit(visitId);
+    const deleted = await writeOrRevertVisits(() => db.deleteVisit(visitId), [{ before: gone }]);
+    if (!deleted) return false;
     // Record a tombstone so the deletion propagates on sync instead of the record
-    // being re-added by a device that still holds it (spec 013, FR-009).
-    await db.putTombstone("visit", visitId, stampDeletion(gone));
+    // being re-added by a device that still holds it (spec 013, FR-009). The
+    // record is off the disk by now, so the removal holds until the next sync,
+    // which finds no tombstone and takes the record back from the synced copy,
+    // which still holds it. A refused tombstone shows no toast, which would replace the
+    // screen's Removed toast and its Undo.
+    await db.putTombstone("visit", visitId, stampDeletion(gone)).catch(() => {});
+    return true;
   },
   async toggleVisit(place) {
     const existing = findByPlace(get().visits, place);
-    if (existing && existing.status === "visited") await get().removeVisit(existing.visitId);
-    else await get().addVisit({ place, status: "visited" });
+    if (existing && existing.status === "visited") return get().removeVisit(existing.visitId);
+    return (await get().addVisit({ place, status: "visited" })) !== null;
   },
   async toggleWish(place) {
     const existing = findByPlace(get().visits, place);
-    if (!existing) {
-      await get().addVisit({ place, status: "wishlist" });
-    } else if (existing.status === "wishlist") {
-      await get().removeVisit(existing.visitId);
-    }
+    if (!existing) return (await get().addVisit({ place, status: "wishlist" })) !== null;
+    if (existing.status === "wishlist") return get().removeVisit(existing.visitId);
     // Already visited: wishing is a no-op — you've been there.
+    return true;
   },
   async toggleFavorite(place) {
     const existing = findByPlace(get().visits, place);
-    if (!existing) return;
+    if (!existing) return true;
     const updated: Visit = { ...existing, favorite: !existing.favorite, updatedAt: stampNow() };
     set({ visits: get().visits.map((v) => (v.visitId === updated.visitId ? updated : v)) });
-    await db.putVisit(updated);
+    return writeOrRevertVisits(() => db.putVisit(updated), [{ before: existing, after: updated }]);
   },
   async addPhoto(visitId, photo) {
-    await get().addPhotos(visitId, [photo]);
+    return get().addPhotos(visitId, [photo]);
   },
   async addPhotos(visitId, photos) {
     const existing = get().visits.find((v) => v.visitId === visitId);
-    if (!existing || photos.length === 0) return;
+    if (!existing || photos.length === 0) return true;
     // Bound the gallery so an export can never exceed the schema's photos cap (which
     // would make buildFile's self-validation throw and block backup entirely).
     const room = MAX_PHOTOS_PER_VISIT - (existing.photos?.length ?? 0);
-    if (room <= 0) return;
+    if (room <= 0) return true;
     const updated: Visit = {
       ...existing,
       photos: [...(existing.photos ?? []), ...photos.slice(0, room)],
       updatedAt: stampNow(),
     };
     set({ visits: get().visits.map((v) => (v.visitId === visitId ? updated : v)) });
-    await db.putVisit(updated);
+    return writeOrRevertVisits(() => db.putVisit(updated), [{ before: existing, after: updated }]);
   },
   async removePhoto(visitId, index) {
     const existing = get().visits.find((v) => v.visitId === visitId);
-    if (!existing?.photos) return;
+    if (!existing?.photos) return true;
     const updated: Visit = {
       ...existing,
       photos: existing.photos.filter((_, i) => i !== index),
       updatedAt: stampNow(),
     };
     set({ visits: get().visits.map((v) => (v.visitId === visitId ? updated : v)) });
-    await db.putVisit(updated);
+    return writeOrRevertVisits(() => db.putVisit(updated), [{ before: existing, after: updated }]);
   },
   async setPhotoCaption(visitId, index, caption) {
     const existing = get().visits.find((v) => v.visitId === visitId);
-    if (!existing?.photos?.[index]) return;
+    if (!existing?.photos?.[index]) return true;
     const photos = existing.photos.map((p, i) =>
       i === index ? { ...p, caption: caption?.trim() ? caption.trim() : null } : p,
     );
     const updated: Visit = { ...existing, photos, updatedAt: stampNow() };
     set({ visits: get().visits.map((v) => (v.visitId === visitId ? updated : v)) });
-    await db.putVisit(updated);
+    return writeOrRevertVisits(() => db.putVisit(updated), [{ before: existing, after: updated }]);
   },
   async setDetails(visitId, details) {
     const existing = get().visits.find((v) => v.visitId === visitId);
-    if (!existing) return;
+    if (!existing) return true;
     const updated: Visit = {
       ...existing,
       // Only the fields the caller passed change; text is sanitized like the
@@ -239,30 +252,43 @@ export const useVisits = create<VisitsState>((set, get) => ({
       updatedAt: stampNow(),
     };
     set({ visits: get().visits.map((v) => (v.visitId === visitId ? updated : v)) });
-    await db.putVisit(updated);
+    return writeOrRevertVisits(() => db.putVisit(updated), [{ before: existing, after: updated }]);
   },
   async restoreVisit(visit) {
     // Undo of a delete/photo-remove: bump `updatedAt` so the revived record wins
     // over its own tombstone on the next merge (an edit newer than a delete
     // revives), and clear that tombstone so the restore is clean.
     const restored: Visit = { ...visit, updatedAt: stampNow() };
-    const exists = get().visits.some((v) => v.visitId === restored.visitId);
+    const previous = get().visits.find((v) => v.visitId === restored.visitId);
     set({
-      visits: exists
+      visits: previous
         ? get().visits.map((v) => (v.visitId === restored.visitId ? restored : v))
         : [...get().visits, restored],
     });
-    await db.putVisit(restored);
-    await db.deleteTombstone("visit", restored.visitId);
+    const put = await writeOrRevertVisits(
+      () => db.putVisit(restored),
+      [{ before: previous, after: restored }],
+    );
+    if (!put) return false;
+    // The record is on the disk by now, newer than its tombstone, so a failed
+    // tombstone delete puts nothing back; the toast still shows.
+    return writeOrRevert(
+      () => db.deleteTombstone("visit", restored.visitId),
+      () => {},
+    );
   },
   async mergeVisits(incoming) {
     const byKey = new Map(get().visits.map((v) => [placeKey(v.place), v]));
+    // Each touched place as it was before the merge. A file can name a place
+    // twice, so only its first touch is kept.
+    const beforeMerge = new Map<string, Visit | undefined>();
     const touched: Visit[] = [];
     let added = 0;
     let updated = 0;
     for (const item of incoming) {
       const key = placeKey(item.place);
       const existing = byKey.get(key);
+      if (!beforeMerge.has(key)) beforeMerge.set(key, existing);
       if (existing) {
         const next: Visit = {
           ...existing,
@@ -294,9 +320,23 @@ export const useVisits = create<VisitsState>((set, get) => ({
       }
     }
     set({ visits: [...byKey.values()] });
+    const changes = [...beforeMerge].map(([key, before]) => ({ before, after: byKey.get(key) }));
     // Only the places the file touched: a rewrite of the whole table from memory
     // would drop what another tab wrote since this one last read it.
-    await db.putVisits(touched);
-    return { added, updated };
+    const saved = await writeOrRevertVisits(() => db.putVisits(touched), changes);
+    return saved ? { added, updated } : null;
   },
 }));
+
+/** Run a visits write; if it fails, put back the visits `changes` names as they
+ *  were before the change (see writeOrRevert). */
+function writeOrRevertVisits(
+  write: () => Promise<unknown>,
+  changes: RecordChange<Visit>[],
+): Promise<boolean> {
+  return writeOrRevert(write, () =>
+    useVisits.setState({
+      visits: revertRecords(useVisits.getState().visits, (v) => v.visitId, changes),
+    }),
+  );
+}

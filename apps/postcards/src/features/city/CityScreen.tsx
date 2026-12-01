@@ -35,14 +35,25 @@ function VisitDetails({ visitId, date, note }: { visitId: string; date: string |
   const [draft, setDraft] = useState(note ?? "");
   // Typed text not saved yet (null once saved).
   const unsaved = useRef<string | null>(null);
+  // Counts the saves, so a refusal can tell whether a newer save went out since.
+  const latestSave = useRef(0);
+  // The visit the page shows now; a refusal compares it with the id it was for.
+  const lastVisit = useRef(visitId);
   function save(id: string) {
-    if (unsaved.current === null) return;
-    void setDetails(id, { note: unsaved.current });
+    const text = unsaved.current;
+    if (text === null) return;
     unsaved.current = null;
+    const thisSave = ++latestSave.current;
+    // Refused: mark the text unsaved again, so the next blur or leaving the page
+    // retries it, while the box still shows it: no newer save went out, nothing
+    // was typed since, and the page still shows the same place.
+    void setDetails(id, { note: text }).then((saved) => {
+      const nothingNewer = latestSave.current === thisSave && unsaved.current === null;
+      if (!saved && nothingNewer && lastVisit.current === id) unsaved.current = text;
+    });
   }
   useEffect(() => () => save(visitId), [visitId]); // eslint-disable-line react-hooks/exhaustive-deps
   // A different visit (or an import) swapped in under the same mount.
-  const lastVisit = useRef(visitId);
   if (lastVisit.current !== visitId) {
     lastVisit.current = visitId;
     setDraft(note ?? "");
