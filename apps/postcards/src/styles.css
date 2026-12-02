@@ -141,6 +141,25 @@ body {
   overscroll-behavior: none;
 }
 
+/* Android Chrome paints a translucent box over a tapped control. The pressed
+   look below replaces it. Every hover look sits in a hover media block, so a
+   tap on a touch screen leaves none stuck on. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A control dims while a finger is on it. Disabled ones stay still. */
+:where(button, a[href], [role="button"], [role="option"], summary, .storymap-pin):active:not(:disabled) {
+  opacity: 0.6;
+}
+
+/* Holding a control or the tab bar selects no label and opens no copy menu. */
+:where(button, [role="button"], [role="option"], summary, .bottom-nav) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -202,10 +221,15 @@ button {
   width: 16px;
   height: 16px;
 }
-.topbar-about:hover,
 .topbar-about:focus-visible {
   color: var(--accent);
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .topbar-about:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
 }
 h1.brand {
   margin: 0;
@@ -391,9 +415,13 @@ h1.brand {
   border-radius: 999px;
   background: var(--border-strong);
 }
-.pane-divider:hover::after,
 .pane-divider:focus-visible::after {
   background: var(--accent);
+}
+@media (hover: hover) {
+  .pane-divider:hover::after {
+    background: var(--accent);
+  }
 }
 
 /* Continent legend (colors match the map fills) */.legend-dot {
@@ -540,10 +568,15 @@ h1.brand {
   font-size: 12.5px;
   font-weight: 600;
 }
-.conn-toggle:hover,
 .conn-toggle:focus-visible {
   color: var(--accent);
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .conn-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
 }
 .conn-online .dot {
   color: #16a34a;
@@ -683,9 +716,11 @@ h1.brand {
   font-size: 13px;
   border-radius: 999px;
 }
-.search-clear:hover {
-  color: var(--text);
-  background: var(--bg-sub);
+@media (hover: hover) {
+  .search-clear:hover {
+    color: var(--text);
+    background: var(--bg-sub);
+  }
 }
 .results {
   position: absolute;
@@ -719,12 +754,16 @@ h1.brand {
   color: var(--text);
   cursor: pointer;
 }
-.results li button:hover,
 .results li button:focus-visible,
-.results div button:hover,
-.results div button:focus-visible,
-.results li[role="option"]:hover {
+.results div button:focus-visible {
   background: var(--bg-sub);
+}
+@media (hover: hover) {
+  .results li button:hover,
+  .results div button:hover,
+  .results li[role="option"]:hover {
+    background: var(--bg-sub);
+  }
 }
 /* The global search splits each row into TWO cells — the first shows the
    place, the trailing chip logs it — so browsing can never accidentally mark
@@ -1205,8 +1244,10 @@ h1.brand {
 .lightbox-nav.next {
   right: 6px;
 }
-.lightbox-nav:hover {
-  background: rgba(20, 22, 28, 0.92);
+@media (hover: hover) {
+  .lightbox-nav:hover {
+    background: rgba(20, 22, 28, 0.92);
+  }
 }
 .lightbox-panel {
   width: min(680px, 100%);
@@ -1437,9 +1478,11 @@ h1.brand {
   font-size: 11px;
   cursor: pointer;
 }
-.filter-chip-x:hover {
-  background: var(--border);
-  color: var(--text);
+@media (hover: hover) {
+  .filter-chip-x:hover {
+    background: var(--border);
+    color: var(--text);
+  }
 }
 .filter-summary-clear {
   padding: 2px 4px;
@@ -1568,8 +1611,10 @@ h1.brand {
   height: 10px;
   border-radius: 999px;
 }
-.stat-bar:hover .bar span {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .stat-bar:hover .bar span {
+    filter: brightness(1.08);
+  }
 }
 /* Continent constellation, sitting under the headline bars. */
 .stats-continents {
@@ -1682,8 +1727,10 @@ h1.brand {
   border-radius: var(--radius-sm);
   color: var(--text);
 }
-.kpi:hover {
-  border-color: var(--accent);
+@media (hover: hover) {
+  .kpi:hover {
+    border-color: var(--accent);
+  }
 }
 .kpi-num {
   font-weight: 600;
@@ -1768,9 +1815,11 @@ h1.brand {
   color: var(--accent);
   font-weight: 600;
 }
-.country-body .country-open-page:hover {
-  text-decoration: underline;
-  color: var(--accent);
+@media (hover: hover) {
+  .country-body .country-open-page:hover {
+    text-decoration: underline;
+    color: var(--accent);
+  }
 }
 .country-caret {
   grid-area: caret;
@@ -1857,9 +1906,13 @@ h1.brand {
   border-radius: var(--radius-sm);
   transition: border-color 0.12s ease;
 }
-.country-cov-map:hover svg,
 .country-cov-map:focus-visible svg {
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .country-cov-map:hover svg {
+    border-color: var(--accent);
+  }
 }
 .country-cov-map:focus-visible {
   outline: none;
@@ -1937,9 +1990,13 @@ h1.brand {
   color: inherit;
   text-align: left;
 }
-.metric-btn:hover,
 .metric-btn:focus-visible {
   background: var(--bg-sub);
+}
+@media (hover: hover) {
+  .metric-btn:hover {
+    background: var(--bg-sub);
+  }
 }
 /* Tier metrics in rows: the three city tiers on one line, regions + sites on the
    next. Each cell grows to fill its row; a narrow cell stacks its label over its
@@ -2035,8 +2092,10 @@ h1.brand {
   box-shadow: var(--shadow-sm);
   transition: transform 0.06s ease, filter 0.15s ease;
 }
-.btn:hover {
-  filter: brightness(1.12);
+@media (hover: hover) {
+  .btn:hover {
+    filter: brightness(1.12);
+  }
 }
 .btn:active {
   transform: translateY(1px);
@@ -2055,9 +2114,11 @@ h1.brand {
   font-weight: 600;
   transition: transform 0.06s ease, border-color 0.15s ease;
 }
-.btn-ghost:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+@media (hover: hover) {
+  .btn-ghost:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 .btn-ghost:active {
   transform: translateY(1px);
@@ -2166,8 +2227,10 @@ a.btn-ghost {
   font-weight: 600;
   transition: transform 0.06s ease, filter 0.15s ease;
 }
-.btn-danger:hover {
-  filter: brightness(1.1);
+@media (hover: hover) {
+  .btn-danger:hover {
+    filter: brightness(1.1);
+  }
 }
 .btn-danger:active {
   transform: translateY(1px);
@@ -2352,8 +2415,10 @@ a.btn-ghost {
   font-weight: 700;
   cursor: pointer;
 }
-.update-banner-reload:hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .update-banner-reload:hover {
+    filter: brightness(1.08);
+  }
 }
 .update-banner-dismiss {
   background: none;
@@ -2384,8 +2449,10 @@ a.btn-ghost {
   border-radius: 999px;
   transition: color 0.12s ease, background 0.12s ease;
 }
-.segmented button:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .segmented button:hover {
+    color: var(--text);
+  }
 }
 .segmented button.seg-on {
   background: var(--surface);
@@ -2545,10 +2612,15 @@ a.btn-ghost {
   text-decoration: none;
   color: var(--text);
 }
-.guide-links a:hover,
 .guide-links a:focus-visible {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+@media (hover: hover) {
+  .guide-links a:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 .guide-link-label {
   font-weight: 600;
@@ -2835,8 +2907,10 @@ a.btn-ghost {
   font-size: 15px;
   cursor: pointer;
 }
-.icon-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .icon-btn:hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
 }
 .icon-btn:disabled {
   opacity: 0.35;
@@ -2936,8 +3010,10 @@ a.btn-ghost {
   font-weight: 600;
   cursor: pointer;
 }
-.route-popup-add:hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .route-popup-add:hover {
+    filter: brightness(1.08);
+  }
 }
 .route-map-canvas .maplibregl-canvas {
   border-radius: var(--radius);
@@ -2969,8 +3045,10 @@ a.btn-ghost {
   color: var(--text);
   cursor: pointer;
 }
-.myplaces-pick:hover {
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .myplaces-pick:hover {
+    border-color: var(--border-strong);
+  }
 }
 .myplaces-name {
   flex: 1;
@@ -3063,10 +3141,15 @@ a.btn-ghost {
   color: var(--muted);
   font-size: 13px;
 }
-.picker-clear:hover,
 .picker-clear:focus-visible {
   background: var(--border);
   color: var(--text);
+}
+@media (hover: hover) {
+  .picker-clear:hover {
+    background: var(--border);
+    color: var(--text);
+  }
 }
 
 /* Tablet: give the reading column and the map a bit more room. */
@@ -3206,9 +3289,13 @@ a.btn-ghost {
   padding: 0;
   border-radius: 8px;
 }
-.ss-item:hover .ss-label,
 .ss-item:focus-visible .ss-label {
   color: var(--accent);
+}
+@media (hover: hover) {
+  .ss-item:hover .ss-label {
+    color: var(--accent);
+  }
 }
 
 /* Subtle pop when a place flips to visited. */
@@ -3309,6 +3396,10 @@ a.btn-ghost {
   opacity: 0.45;
   filter: saturate(0.4);
 }
+/* It rests below the pressed look's 0.6, so it dims further rather than brightening. */
+.flag-locked:active {
+  opacity: 0.25;
+}
 
 /* Settings. */
 .settings-section {
@@ -3337,7 +3428,6 @@ a.btn-ghost {
   color: var(--accent, inherit);
   font-size: 13px;
   padding: 4px 0;
-  user-select: none;
 }
 .settings-details > summary::-webkit-details-marker {
   display: none;
@@ -3652,11 +3742,15 @@ textarea.select {
   padding-right: 12px;
   cursor: text;
 }
-.select:hover,
-.sort-select:hover,
 .select:focus-visible,
 .sort-select:focus-visible {
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .select:hover,
+  .sort-select:hover {
+    border-color: var(--accent);
+  }
 }
 
 /* ===== Journal (mini travel blog) ===== */
@@ -3787,8 +3881,10 @@ textarea.select {
   stroke: var(--surface);
   stroke-width: 1.6;
 }
-.storymap-pin:hover .storymap-pin-dot {
-  fill: var(--text);
+@media (hover: hover) {
+  .storymap-pin:hover .storymap-pin-dot {
+    fill: var(--text);
+  }
 }
 .storymap-pin-count {
   fill: #fff;
@@ -3980,9 +4076,11 @@ textarea.select {
   font-size: 11px;
   cursor: pointer;
 }
-.story-tag-x:hover {
-  background: var(--border);
-  color: var(--text);
+@media (hover: hover) {
+  .story-tag-x:hover {
+    background: var(--border);
+    color: var(--text);
+  }
 }
 .story-tag-presets {
   display: flex;
@@ -4008,9 +4106,11 @@ textarea.select {
   font-size: 12px;
   cursor: pointer;
 }
-.journal-tag-chip:hover {
-  border-color: var(--accent);
-  color: var(--text);
+@media (hover: hover) {
+  .journal-tag-chip:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
 }
 .journal-textarea {
   height: auto;
@@ -4065,8 +4165,10 @@ textarea.select {
   font-weight: 600;
   color: var(--text);
 }
-.country-open:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .country-open:hover {
+    color: var(--accent);
+  }
 }
 .flag-grid li {
   display: contents;
@@ -4075,8 +4177,10 @@ textarea.select {
   width: 100%;
   font: inherit;
 }
-.flag-grid button.flag-card:hover {
-  border-color: var(--accent);
+@media (hover: hover) {
+  .flag-grid button.flag-card:hover {
+    border-color: var(--accent);
+  }
 }
 
 /* Install-app button: accent so it reads as the primary topbar action. */
@@ -4325,9 +4429,13 @@ button.brand {
   letter-spacing: -0.02em;
   cursor: pointer;
 }
-button.brand:hover,
 button.brand:focus-visible {
   color: var(--accent);
+}
+@media (hover: hover) {
+  button.brand:hover {
+    color: var(--accent);
+  }
 }
 
 /* GitHub link: the yellow star reads as "go star it". The glyph stays visible
@@ -4423,9 +4531,13 @@ button.brand:focus-visible {
   cursor: pointer;
   border-radius: var(--radius-sm);
 }
-.map-popup-main:hover,
 .map-popup-main:focus-visible {
   background: var(--bg-sub);
+}
+@media (hover: hover) {
+  .map-popup-main:hover {
+    background: var(--bg-sub);
+  }
 }
 .map-popup-main em {
   display: block;
@@ -4506,8 +4618,10 @@ button.brand:focus-visible {
   font-size: 13.5px;
   padding: 8px 12px;
 }
-.guide-full-section summary:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .guide-full-section summary:hover {
+    color: var(--accent);
+  }
 }
 .guide-full-section[open] > summary {
   border-bottom: 1px solid var(--border);
@@ -4568,10 +4682,15 @@ button.brand:focus-visible {
   cursor: pointer;
   max-width: 100%;
 }
-.moment-spot:hover,
 .moment-spot:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
+}
+@media (hover: hover) {
+  .moment-spot:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 
 /* Moments grouped by home: a continent section, then a flag'd country sub-header,
@@ -4815,8 +4934,10 @@ button.brand:focus-visible {
   border-color: var(--border-strong);
   font-weight: 700;
 }
-.journal-cal-day:hover {
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .journal-cal-day:hover {
+    border-color: var(--border-strong);
+  }
 }
 .journal-cal-num {
   line-height: 1.1;
@@ -5171,9 +5292,13 @@ button.brand:focus-visible {
   cursor: pointer;
   padding: 6px 8px;
 }
-.intro-skip:hover,
 .intro-skip:focus-visible {
   color: #eaf0ff;
+}
+@media (hover: hover) {
+  .intro-skip:hover {
+    color: #eaf0ff;
+  }
 }
 .intro-hero {
   filter: drop-shadow(0 14px 44px rgba(70, 130, 245, 0.4));
@@ -5316,8 +5441,10 @@ button.brand:focus-visible {
   color: #f2f6ff;
   box-shadow: 0 1px 6px rgba(40, 70, 160, 0.4);
 }
-.intro-seg-btn:not(.is-on):hover {
-  color: #eaf0ff;
+@media (hover: hover) {
+  .intro-seg-btn:not(.is-on):hover {
+    color: #eaf0ff;
+  }
 }
 .intro-more {
   margin: 2px 0 0;
@@ -5336,8 +5463,10 @@ button.brand:focus-visible {
   cursor: pointer;
   box-shadow: 0 10px 30px rgba(120, 160, 255, 0.35);
 }
-.intro-start:hover {
-  filter: brightness(1.04);
+@media (hover: hover) {
+  .intro-start:hover {
+    filter: brightness(1.04);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .intro {
