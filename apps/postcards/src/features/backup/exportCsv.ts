@@ -1,30 +1,16 @@
 import type { ReferenceData } from "../../lib/reference/types";
-import type { Visit } from "../../lib/schema/models";
+import type { PlaceRef, Visit } from "../../lib/schema/models";
+import { coordsOf } from "../travel/distance";
 
 export const PLACES_CSV_FILENAME = "places.csv";
 
-/** Where a visit sits on the map, resolved from reference data (or a custom
- *  point's own coordinates). Country-kind records have no point. */
-function coordOf(ref: ReferenceData, v: Visit): { lat: number; lon: number } | null {
-  const p = v.place;
-  if (p.kind === "city") {
-    const c = ref.cityById(p.id);
-    return c ? { lat: c.lat, lon: c.lon } : null;
-  }
-  if (p.kind === "heritage") {
-    const h = ref.heritageById(p.id);
-    return h && (h.lat !== 0 || h.lon !== 0) ? { lat: h.lat, lon: h.lon } : null;
-  }
-  if (p.kind === "airport") {
-    const a = ref.airportById(p.id);
-    return a ? { lat: a.lat, lon: a.lon } : null;
-  }
-  if (p.kind === "station") {
-    const s = ref.stationById(p.id);
-    return s ? { lat: s.lat, lon: s.lon } : null;
-  }
-  if (p.kind === "custom" && p.lat != null && p.lon != null) return { lat: p.lat, lon: p.lon };
-  return null;
+/** Where a place sits on the map: the reference data's coordinate, else the one
+ *  saved on the record. A place the loaded data lacks keeps the coordinate it
+ *  was marked with. A country has no reference coordinate. The export writes
+ *  this coordinate and importCsv looks a re-imported row up by it. */
+export function coordOf(ref: ReferenceData, place: PlaceRef): { lat: number; lon: number } | null {
+  const { lat, lon } = place;
+  return coordsOf(place, ref) ?? (lat != null && lon != null ? { lat, lon } : null);
 }
 
 /** Quote a CSV string field (doubling any embedded quote). A field a spreadsheet
@@ -49,7 +35,7 @@ export function serializePlacesCsv(visits: Visit[], ref: ReferenceData): string 
   const rows = ["lat;lon;country;city;been;date"];
   for (const v of visits) {
     if (v.place.kind === "country") continue;
-    const coord = coordOf(ref, v);
+    const coord = coordOf(ref, v.place);
     const tags = [v.status === "visited" ? "been" : "want"];
     if (v.favorite) tags.push("fave");
     rows.push(
