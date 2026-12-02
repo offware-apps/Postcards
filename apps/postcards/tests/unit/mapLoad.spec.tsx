@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, act } from "@testing-library/react";
 
 // Minimal MapLibre fake: records calls, lets the test fire "load" by hand.
-const { FakeMap, maps } = vi.hoisted(() => {
+const { FakeMap, maps, popupEls } = vi.hoisted(() => {
   const maps: any[] = [];
+  const popupEls: HTMLElement[] = [];
 class FakeMap {
   handlers: Record<string, ((e?: unknown) => void)[]> = {};
   calls: [string, ...unknown[]][] = [];
@@ -50,7 +51,7 @@ class FakeMap {
   project() { return { x: 0, y: 0 }; }
   areTilesLoaded() { return true; }
 }
-  return { FakeMap, maps };
+  return { FakeMap, maps, popupEls };
 });
 type FakeMap = InstanceType<typeof FakeMap>;
 vi.mock("maplibre-gl", () => {
@@ -63,7 +64,7 @@ vi.mock("maplibre-gl", () => {
     // A chainable popup: the place card builds one on every open.
     Popup: class {
       setLngLat() { return this; }
-      setDOMContent() { return this; }
+      setDOMContent(el: HTMLElement) { popupEls.push(el); return this; }
       addTo() { return this; }
       on() { return this; }
       remove() {}
@@ -79,11 +80,15 @@ import { MapView } from "../../src/features/map/MapView";
 import { useSettings } from "../../src/lib/store/useSettings";
 import { RouteMap } from "../../src/features/travel/RouteMap";
 import type { MyPlace } from "../../src/features/travel/myPlaces";
+import type { PlaceRef, Visit } from "../../src/lib/schema/models";
+import { StateToggles } from "../../src/features/visits/StateToggles";
 import { useVisits } from "../../src/lib/store/useVisits";
+import { useToast } from "../../src/lib/store/useToast";
 import { setStationData } from "../../src/lib/reference/referenceData";
 
 beforeEach(() => {
   maps.length = 0;
+  popupEls.length = 0;
   globalThis.fetch = vi.fn(() => Promise.reject(new Error("offline"))) as unknown as typeof fetch;
   (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
     observe() {}
@@ -189,5 +194,189 @@ describe("late reference data", () => {
       setStationData([{ id: lyon.id, name: lyon.name, countryIso2: "FR", subdivisionId: null, lat: 45.76, lon: 4.86 }]),
     );
     expect(drawn()).toBe(1);
+  });
+});
+
+describe("the map's place card undo", () => {
+  const paris = { kind: "city", id: "2988507", name: "Paris", countryId: "FR", lat: 48.85, lon: 2.35 } as const;
+  const visit = {
+    visitId: "v-paris",
+    place: paris,
+    status: "visited" as const,
+    favorite: true,
+    date: "2020-05-01",
+    note: "Rain on the Seine",
+    photos: [{ src: "data:image/png;base64,AAAA", caption: "Louvre" }],
+    folder: "Europe 2020",
+    addedAt: "2020-05-02T00:00:00.000Z",
+    updatedAt: "2020-05-02T00:00:00.000Z",
+  };
+  const stored = () => useVisits.getState().visits.find((v) => v.visitId === "v-paris");
+
+  // The place the map click builds for Paris: no coordinates.
+  const parisCardPlace = { kind: "city", id: "2988507", name: "Paris", countryId: "FR" } as const;
+
+  // A list row (StateToggles) beside the card, as the map screen renders it.
+  const rowFor = (place: PlaceRef) => {
+    const row = render(<StateToggles place={place} />);
+    return (name: "been" | "want") => row.container.querySelector<HTMLButtonElement>(`button.state.${name}`)!;
+  };
+
+  /** Opens a card for `place` over `seed` (Paris's visit above by default, null for an empty store); `wish` is the first mini button, the ⚑ one. */
+  async function openCard(seed: Visit | null = visit, place: PlaceRef = parisCardPlace) {
+    useVisits.setState({ visits: seed ? [seed] : [] });
+    const { rerender } = render(<MapView basemap="osm" mode="all" dark={false} />);
+    await act(async () => {});
+    const map = maps[0]! as FakeMap;
+    await act(async () => map.fire("load"));
+    const popup = { name: "Paris", sub: "France", place, hasPage: true, showImage: false };
+    rerender(<MapView basemap="osm" mode="all" dark={false} focus={{ lon: 2.35, lat: 48.85, key: 1, popup }} />);
+    await act(async () => {});
+    const card = popupEls.at(-1)!;
+    return {
+      body: card.querySelector<HTMLButtonElement>(".map-popup-main")!,
+      wish: card.querySelector<HTMLButtonElement>("button.mini-btn")!,
+    };
+  }
+
+  // A custom pin, and the place a map tap builds for it: no coordinates, no population.
+  const pin = { kind: "custom", id: "custom-hut", name: "Hut", countryId: "FR", lat: 45.9, lon: 6.8, population: 120 } as const;
+  const pinCardPlace = { kind: "custom", id: "custom-hut", name: "Hut", countryId: "FR" } as const;
+  const hut = () => useVisits.getState().visits.find((v) => v.place.id === pin.id);
+
+  it("marking a wishlisted custom pin visited keeps its coordinates and population", async () => {
+    const wished: Visit = { ...visit, visitId: "v-hut", place: pin, status: "wishlist", date: null, photos: [] };
+    const { body } = await openCard(wished, pinCardPlace);
+    await act(async () => body.click());
+    expect(hut()).toMatchObject({ status: "visited", place: { lat: 45.9, lon: 6.8, population: 120 } });
+  });
+
+  it("marking a wishlisted place visited keeps its folder", async () => {
+    const wished: Visit = { ...visit, status: "wishlist", date: null, photos: [] };
+    const { body } = await openCard(wished);
+    await act(async () => body.click());
+    expect(stored()).toMatchObject({ status: "visited", folder: "Europe 2020" });
+  });
+
+  it("removing a visited custom pin, then ⚑ and a re-mark, keeps its coordinates and population", async () => {
+    const { body, wish } = await openCard({ ...visit, visitId: "v-hut", place: pin }, pinCardPlace);
+    await act(async () => body.click());
+    await act(async () => wish.click()); // wishlist record built from the removed record's place
+    expect(hut()).toMatchObject({ status: "wishlist", place: { lat: 45.9, lon: 6.8, population: 120 } });
+    await act(async () => body.click()); // wishlist to visited through addVisit, not a restore
+    expect(hut()).toMatchObject({ status: "visited", place: { lat: 45.9, lon: 6.8, population: 120 } });
+  });
+
+  it("a list row marking the place between the two taps leaves one record", async () => {
+    const { body } = await openCard();
+    const row = rowFor(parisCardPlace); // the map list's row
+    await act(async () => body.click()); // card: remove Paris
+    await act(async () => row("been").click()); // row ✓: marks Paris visited again
+    await act(async () => body.click()); // card still reads "Tap to mark visited"
+    expect(useVisits.getState().visits.filter((v) => v.place.id === paris.id)).toHaveLength(1);
+    expect(stored()).toBeUndefined(); // v-paris, the removed snapshot, was not put back beside the row's record
+  });
+
+  it("a card tap after a list row removed the place writes nothing", async () => {
+    const { body } = await openCard();
+    const row = rowFor(parisCardPlace);
+    await act(async () => row("been").click()); // row ✓: removes Paris
+    await act(async () => body.click()); // the card still reads "tap to undo"
+    expect(useVisits.getState().visits).toHaveLength(0);
+  });
+
+  it("the row's toast Undo after that card tap leaves one record", async () => {
+    const { body } = await openCard();
+    const row = rowFor(parisCardPlace);
+    await act(async () => row("been").click());
+    await act(async () => body.click());
+    await act(async () => useToast.getState().toast!.undo!()); // tap Undo on the row's "removed" toast
+    expect(useVisits.getState().visits.filter((v) => v.place.id === paris.id)).toHaveLength(1);
+    expect(stored()).toBeDefined(); // the removed record itself, not a fresh one
+  });
+
+  it("a toast Undo after the place was marked again puts the removed record back whole, and only it", async () => {
+    useVisits.setState({ visits: [visit] });
+    const row = rowFor(paris);
+    await act(async () => row("been").click()); // removes v-paris; the toast's Undo restores it
+    await act(async () => row("been").click()); // marks Paris again: a new record, not v-paris
+    await act(async () => useToast.getState().toast!.undo!()); // adding is silent, so this is still the first click's "removed" toast
+    expect(useVisits.getState().visits.filter((v) => v.place.id === paris.id)).toHaveLength(1);
+    expect(stored()).toMatchObject({
+      favorite: true,
+      date: "2020-05-01",
+      note: "Rain on the Seine",
+      photos: visit.photos,
+      folder: "Europe 2020",
+    });
+  });
+
+  it("⚑ after a list row wishlisted the place keeps it on the wishlist", async () => {
+    const { wish } = await openCard(null); // the card offers "Want to go"
+    const row = rowFor(parisCardPlace);
+    await act(async () => row("want").click()); // row ⚑: wishlists Paris
+    await act(async () => wish.click()); // card ⚑, still read as "Want to go"
+    expect(useVisits.getState().visits.map((v) => v.status)).toEqual(["wishlist"]);
+    expect(wish.textContent).toBe("⚑ Wishlisted · tap to remove");
+  });
+
+  it("⚑ after a list row marked the place visited again never reads Wishlisted", async () => {
+    const { body, wish } = await openCard();
+    const row = rowFor(parisCardPlace);
+    await act(async () => body.click()); // card: removes Paris
+    await act(async () => row("been").click()); // row ✓: visited again
+    await act(async () => wish.click()); // card ⚑: a no-op on a visited place
+    expect(useVisits.getState().visits.map((v) => v.status)).toEqual(["visited"]);
+    expect(wish.textContent).not.toBe("⚑ Wishlisted · tap to remove");
+  });
+
+  it("a tap after the row removed then wishlisted the place leaves the wishlist alone", async () => {
+    const { body, wish } = await openCard(); // card open on visited Paris
+    const row = rowFor(parisCardPlace);
+    await act(async () => row("been").click()); // row ✓: removes Paris
+    await act(async () => row("want").click()); // row ⚑: wishlists Paris
+    await act(async () => body.click()); // card: writes nothing, flips to "Tap to mark visited"
+    await act(async () => wish.click()); // card ⚑, still read as "Want to go"
+    expect(useVisits.getState().visits.filter((v) => v.place.id === paris.id).map((v) => v.status)).toEqual(["wishlist"]);
+  });
+
+  it("a card tap after a list row removed a wishlisted custom pin re-adds it with its coordinates", async () => {
+    const wished: Visit = { ...visit, visitId: "v-hut", place: pin, status: "wishlist", date: null, photos: [] };
+    const { body } = await openCard(wished, pinCardPlace); // opened on the wishlisted pin
+    const row = rowFor(pin);
+    await act(async () => row("want").click()); // row ⚑: removes it
+    expect(hut()).toBeUndefined();
+    await act(async () => body.click()); // card: "Tap to mark visited"
+    expect(hut()).toMatchObject({ status: "visited", place: { lat: 45.9, lon: 6.8, population: 120 } });
+  });
+
+  it("wishing after the removal keeps one record, not a restored duplicate", async () => {
+    // Guards `removed = undefined` in the ⚑ handler: without it the last tap restores beside the wishlist record.
+    const { body, wish } = await openCard();
+    await act(async () => body.click());
+    await act(async () => wish.click());
+    await act(async () => body.click());
+    expect(useVisits.getState().visits.filter((v) => v.place.id === paris.id)).toHaveLength(1);
+  });
+
+  it("a second tap puts back the record the first tap removed, every field", async () => {
+    const { body } = await openCard();
+
+    await act(async () => body.click());
+    expect(stored()).toBeUndefined();
+    await act(async () => body.click());
+
+    expect(stored()).toMatchObject({
+      status: "visited",
+      favorite: true,
+      date: "2020-05-01",
+      note: "Rain on the Seine",
+      photos: visit.photos,
+      folder: "Europe 2020",
+      addedAt: visit.addedAt,
+      place: paris,
+    });
+    // Newer than the removal, so the restore wins over its tombstone on sync.
+    expect(stored()!.updatedAt! > visit.updatedAt).toBe(true);
   });
 });
