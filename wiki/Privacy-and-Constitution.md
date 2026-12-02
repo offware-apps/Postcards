@@ -189,7 +189,7 @@ adaptivity.
   violation.
 - **Keyboard-first.** The global handler in `src/app/App.tsx`: `/` focuses search,
   `?` opens the shortcuts overlay, `1`–`5` (or a section's initial letter) switch
-  tabs, `f`/`x` open Passport/Moments, and `Escape` (or the phone Back gesture)
+  tabs, `f` opens Passport, and `Escape` (or the phone Back gesture)
   retraces *your own* steps rather than quitting. Adding is always explicit —
   plain Enter shows a place, Shift+Enter adds it. `tests/e2e/keyboard.spec.ts`
   performs the whole add-and-browse flow with the keyboard alone.

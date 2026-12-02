@@ -23,7 +23,7 @@ test("add a visit and browse with the keyboard only", async ({ page }) => {
   await expect(page.locator(".country-summary", { hasText: "Japan" })).toBeVisible();
 
   await page.keyboard.press("2");
-  await expect(page.getByRole("button", { name: "Countries" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Places" })).toBeVisible();
 
   // "?" opens the shortcuts overlay; Escape closes it.
   await page.keyboard.press("?");

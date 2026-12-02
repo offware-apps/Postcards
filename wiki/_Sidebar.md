@@ -22,7 +22,7 @@ topic has a single home, and other pages link to it.
 
 [Map](Features.md#the-map) · [Places](Features.md#places) ·
 [Trips](Features.md#trips--boarding-pass-import) · [Journal](Features.md#journal) ·
-[Moments](Features.md#moments) · [Passport](Features.md#passport--world-poster) ·
+[Passport](Features.md#passport--world-poster) ·
 [Stats](Features.md#coverage--statistics) · [Backup](Features.md#backup-import--reset)
 
 ---

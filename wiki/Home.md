@@ -86,7 +86,7 @@ hard-coded app-private paths. See
 ## A quick tour of the screens
 
 The app has a five-section bottom nav — **Map, Places, Trips, Journal, Stats** —
-with **Settings** and "How it works" in the top bar. **Passport** and **Moments**
+with **Settings** and "How it works" in the top bar. **Photos** and **Passport**
 are collections that live as views inside **Places** (they're collections of
 places, not destinations of their own). A global search box sits in the top bar
 on every screen; picking a city flies the map there.
@@ -107,10 +107,11 @@ shown, and it stays mounted (hidden) thereafter to keep its camera and tiles.
 See [Features → The map](Features.md#the-map).
 
 ### Places
-Everything place-shaped, one view each: **Visited**, **Favorites**, **Wishlist**,
-**Monuments**, and a full **Countries** checklist. Rows carry a date, note,
+Everything place-shaped: pick a kind (cities, monuments, stations, airports, or the
+full **Countries** checklist) and a status (visited, wishlist, favorites, not
+visited) in its **Filter** panel, each shown as a removable chip. Rows carry a date, note,
 photos, a favorite star, and a guide button. A year filter narrows the visited
-list. Two collections sit in their own cluster here: **Moments** and the
+list. Two collections sit in their own cluster here: **Photos** and the
 **Passport**. See [Features → Places](Features.md#places).
 
 ### Trips
@@ -130,15 +131,6 @@ filled in, guards against losing writing when you leave the page, and near
 midnight asks which day the story is really about. A separate **Publish** mode
 turns a slice of the journal into a self-contained travel-blog site. See
 [Features → Journal](Features.md#journal) and [Publishing](Publishing.md).
-
-### Moments
-A curated list of once-in-a-lifetime world experiences — see the northern lights,
-cross the equator, stand before the Pyramids — that you live somewhere rather than
-own on a map. Check the ones you've lived; flag the ones you dream of. Each moment
-links to a few real anchor places (tapping one flies the map there) and is stored
-as a normal record in your portable file. Moments carry the neutral `ZZ` code and
-never count toward country stats. Reached via **Places → Moments** (or the `x`
-shortcut). See [Features → Moments](Features.md#moments).
 
 ### Passport
 Your flag collection — one flag per visited country, derived from the places

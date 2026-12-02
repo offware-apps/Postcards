@@ -244,13 +244,12 @@ export const ko: Messages = {
   "places.title": "장소",
   "places.aria": "내 장소",
   "places.viewAria": "장소 보기",
-  "places.collectionsAria": "모먼트와 여권",
+  "places.collectionsAria": "사진과 여권",
   "places.tab.visited": "방문 ({count})",
   "places.tab.favorites": "♥ 즐겨찾기 ({count})",
   "places.tab.wishlist": "가고 싶은 곳 ({count})",
   "places.tab.monuments": "기념물",
   "places.tab.countries": "국가",
-  "places.collection.moments": "모먼트",
   "places.collection.photos": "사진",
   "places.photos.empty": "아직 사진이 없습니다 — 장소에 추가하면 여기에 표시됩니다.",
   "places.photos.openAria": "{name} 열기",
@@ -270,7 +269,7 @@ export const ko: Messages = {
   "places.browse.emptyStatus": "이 필터에 맞는 장소가 없습니다.",
   "places.browse.widen": "전체 보기",
   "places.all.notVisitedHint":
-    "'방문 안 함'은 전 세계를 뜻합니다 — 위에서 종류(도시, 기념물, 공항)를 선택해 둘러보세요.",
+    "'방문 안 함'은 전 세계를 뜻합니다 — 필터에서 종류(도시, 기념물, 공항)를 선택해 둘러보세요.",
   "places.all.discoverBtn": "세계 도시 둘러보기",
   "places.filter.monumentsPlaceholder": "기념물 검색…",
   "places.filter.monumentsAria": "기념물 검색",
@@ -753,15 +752,6 @@ export const ko: Messages = {
   "passport.posterAlt": "방문한 모든 국가에 국기가 표시된 세계 지도 포스터",
   "passport.downloadPng": "PNG 내려받기",
   "passport.toast.posterErr": "포스터를 생성할 수 없습니다 (오프라인에서 지도 형상을 사용할 수 없나요?).",
-
-  // ── Moments ──────────────────────────────────────────────────────────────
-  "moments.title": "모먼트",
-  "moments.lived": "{total}개 중 {lived}개 경험",
-  "moments.desc":
-    "장소가 아니라 세계의 순간들: 특정한 곳에서만 경험할 수 있는 것들. 경험한 것을 체크하고, 꿈꾸는 것을 표시하세요. 각 항목은 그것이 일어나는 몇몇 장소로 연결됩니다; 하나를 누르면 지도에서 볼 수 있습니다. 출신 대륙과 국가별로 묶여 있으며, 국경이 없는 것은 “전 세계”에 있습니다.",
-  "moments.placesFor": "{name}의 장소:",
-  "moments.loading": "모먼트 불러오는 중…",
-  "moments.loadError": "모먼트를 불러올 수 없습니다 — 나중에 다시 시도하세요.",
 
   // ── Inline state toggles ─────────────────────────────────────────────────
   "states.statusAria": "{name} 상태",

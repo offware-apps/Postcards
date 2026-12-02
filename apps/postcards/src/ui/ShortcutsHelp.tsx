@@ -39,8 +39,7 @@ export function ShortcutsHelp({ onClose }: { onClose: () => void }) {
             {[t("nav.map"), t("nav.places"), t("nav.trips"), t("nav.journal"), t("nav.stats")].join(", ")})
           </li>
           <li>
-            <kbd>F</kbd> {t("places.collection.passport")} · <kbd>X</kbd> {t("places.collection.moments")}{" "}
-            {t("shortcuts.inPlaces")}
+            <kbd>F</kbd> {t("places.collection.passport")} {t("shortcuts.inPlaces")}
           </li>
           <li>
             <kbd>W</kbd> {t("shortcuts.write")} — <kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> {t("shortcuts.writeSave")},{" "}
