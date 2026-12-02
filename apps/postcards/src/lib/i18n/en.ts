@@ -70,14 +70,12 @@ export const en = {
   "settings.title": "Settings",
   "settings.appearance.title": "Appearance",
   "settings.android.title": "Android app",
-  "settings.android.desc":
-    "Postcards also runs as an Android app, downloaded from GitHub. Your places here do not move to it on their own: export them under Your data and import the file in the app.",
+  "settings.android.desc": "Your places don't move on their own: export them under Your data, then import the file in the app.",
   "settings.android.link": "Get the Android app",
   "settings.android.linkTitle": "Download the Postcards Android app (APK) from GitHub",
   "settings.offlineMode.title": "Offline mode",
   "settings.offlineMode.toggle": "Fully offline — no network requests",
-  "settings.offlineMode.desc":
-    "Run completely self-contained. It overrides everything under Online features below — the map stays on the bundled offline basemap and guides never fetch. Your own places and journal never leave this device either way.",
+  "settings.offlineMode.desc": "Overrides Online features below: the map stays on its offline basemap and guides never load.",
   "settings.places.title": "Places",
   "settings.scope.title": "What counts as a country",
   "settings.scope.desc":
@@ -89,36 +87,25 @@ export const en = {
   "settings.stations.desc.trainline":
     "~44,000 European stations from Trainline's open database (ODbL). The only worldwide-open set that loads on this build; a global set (Wikidata/OSM) can be added later.",
   "settings.stations.desc.none": "No railway stations are loaded — they won't appear in search, on the map, or in stats.",
-  "settings.map.advanced": "More map options & offline packs",
   "settings.optimize.title": "Optimisation",
-  "settings.optimize.intro": "Keep the map fast and readable when you've marked lots of places.",
-  "settings.optimize.markersDesc": "Fewer markers keep panning smooth on a phone.",
-  "settings.map.optimize": "Show one city per area",
-  "settings.map.optimizeDesc":
-    "Keeps the map fast: shows just the biggest visited city in each region. Your favorites and own places always stay. Turn off to show every city.",
-  "settings.map.showAll": "Show every place at once",
-  "settings.map.showAllDesc":
-    "See all your visited flags and want-list dots together, even zoomed out — great for showing a friend everywhere you've been. Markers stop thinning to declutter.",
-  "settings.map.reduceWork": "Update markers only when the map stops",
-  "settings.map.reduceWorkDesc":
-    "Smoother panning on slower phones: the not-visited city dots refresh once you stop moving instead of on every frame. Your own places are unaffected.",
-  "settings.map.title": "Map",
+  "settings.map.markers": "Your markers",
+  "settings.map.markers.every": "Every place, even zoomed out",
+  "settings.map.markers.thin": "Hide overlaps when zoomed out",
+  "settings.map.markers.area": "One city per area",
+  "settings.map.title": "Offline maps",
   "settings.online.title": "Online features",
-  "settings.online.desc": "Everything that reaches the internet, in one place. Enable only what you want.",
   "settings.online.offlineNote": "Disabled while Offline mode is on — turn it off above to use these.",
   "settings.detailedMap.toggle": "Use the detailed online map (OpenStreetMap)",
   "settings.detailedMap.maxMarkers": "Most markers on screen",
   "settings.detailedMap.unlimited": "Unlimited",
-  "settings.offline.desc":
-    "Save the detailed OpenStreetMap map for offline use: download the whole world or a single region, with the real size shown up front. Packs cover overview zoom (countries, big cities); street-level areas you browse online are kept offline automatically. Tiles come from OpenStreetMap and are fetched only when you tap Download.",
+  "settings.offline.desc": "Save the OpenStreetMap map at overview zoom, countries and big cities, for offline use. Nothing downloads until you tap Download.",
   "settings.offline.offlineNote": "Downloads are off while Offline mode is on — turn it off to save maps or the full city list.",
   "settings.offline.tileMeta": "{tiles} tiles · ≈{mb} MB",
   "settings.offline.cappedSuffix": " (capped)",
   "settings.offline.savedSuffix": " · saved {date}",
   "settings.offline.download": "Download",
   "settings.offline.redownload": "Re-download",
-  "settings.offline.sizeNote":
-    "Sizes are estimates (~18 KB per tile). Tiles live in your browser's cache for ~30 days of non-use; browsing an area on the online map also keeps it available offline.",
+  "settings.offline.sizeNote": "Sizes are estimates.",
   "settings.cities.title": "Full world city list",
   "settings.cities.meta": "~17 MB · adds ~125k smaller towns & villages to search",
   "settings.cities.download": "Download",
@@ -141,8 +128,7 @@ export const en = {
   "settings.offline.toast.reset": "Map caches and view settings were reset.",
   "settings.guides.toggle": "Load guide overviews automatically when online",
   "settings.packs.title": "Community data packs",
-  "settings.packs.desc":
-    "Add an openly-licensed set of places (POIs, metro stations, huts…) shared by anyone. Paste a GitHub link or import a file — a pack is inert data, validated and sanitized, and its places become searchable and mappable. Removing a pack never touches your journal.",
+  "settings.packs.desc": "Add an openly licensed set of places from a GitHub link or a file. Removing a pack never touches your journal.",
   "settings.packs.urlLabel": "GitHub link to a pack file",
   "settings.packs.offlineNote": "Adding a pack from a link is off in Offline mode — import a pack file instead.",
   "settings.packs.add": "Add",
@@ -154,11 +140,7 @@ export const en = {
   "settings.packs.toast.removed": "Removed “{name}”.",
   "settings.packs.toast.failed": "Couldn't add that data pack.",
   "settings.publish.title": "Publish a shareable site",
-  "settings.publish.desc":
-    "Turn a trip, a date range, or everything into a self-contained, read-only travel-blog website you can host anywhere — a folder, a USB stick, GitHub Pages, Netlify, Nextcloud. It runs offline from one file, strips photo GPS, and can be locked with a passphrase.",
-  "settings.publish.button": "Publish mode",
-  "settings.data.cloudNote":
-    "Cloud sync (Nextcloud, Google Drive, …) is planned; for now, export the file and drop it in any synced folder.",
+  "settings.data.cloudNote": "To keep a copy elsewhere, export the file into any synced folder.",
 
   // ── Statistics screen ────────────────────────────────────────────────────
   "stats.title": "Statistics",
@@ -1086,9 +1068,9 @@ export const en = {
   "intro.cities.title": "Full city list",
   "intro.cities.desc": "Every town and village (~17 MB), searchable offline.",
   "intro.recommend.title": "You're on a phone",
-  "intro.recommend.desc": "Turn on the smoother-map settings we recommend for phones — you can change them anytime in Settings.",
+  "intro.recommend.desc": "Show one city per area, which keeps the map smooth on a phone — you can change it anytime in Settings.",
   "intro.recommend.apply": "Use recommended",
-  "intro.recommend.toast": "Smooth-map settings on for this device.",
+  "intro.recommend.toast": "One city per area is on.",
   "intro.optimize.title": "Fast map",
   "intro.optimize.desc": "Lots of places? Show one city per area so the map stays smooth. Change any time in Settings → Optimisation.",
   "intro.more": "More offline maps & place packs live in Settings.",

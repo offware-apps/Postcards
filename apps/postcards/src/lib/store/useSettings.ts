@@ -21,7 +21,6 @@ const ONLINE_MAP_KEY = "postcards-online-map";
 const MAX_MARKERS_KEY = "postcards-max-markers";
 const OPTIMIZE_MARKERS_KEY = "postcards-optimize-markers";
 const SHOW_ALL_MARKERS_KEY = "postcards-show-all-markers";
-const REDUCE_MAP_WORK_KEY = "postcards-reduce-map-work";
 const THEME_KEY = "postcards-theme";
 const LOCALE_KEY = "postcards-locale";
 const AUTO_SYNC_KEY = "postcards-auto-sync";
@@ -32,6 +31,15 @@ const OFFLINE_MODE_KEY = "postcards-offline-mode";
 // attribute on <html> (see applyThemeAttr + styles.css); the same key is read by
 // a tiny inline script in index.html to avoid a flash of the wrong palette.
 export type ThemeMode = "system" | "light" | "dark";
+
+/** The one "Your markers" choice, stored as the two settings the map reads:
+ *  every place (no thinning), overlaps hidden when zoomed out, or one city per area. */
+export const MARKER_MODES = ["every", "thin", "area"] as const;
+export type MarkerMode = (typeof MARKER_MODES)[number];
+/** The choice the two stored settings stand for; one city per area wins. */
+export function markerModeOf(s: { optimizeMarkers: boolean; showAllMarkers: boolean }): MarkerMode {
+  return s.optimizeMarkers ? "area" : s.showAllMarkers ? "every" : "thin";
+}
 
 // How many airport / monument markers to draw at most in the current view, so a
 // dense area doesn't blanket the map. Clamped to a sane range.
@@ -83,12 +91,11 @@ function loadOptimizeMarkers(): boolean {
 function loadShowAllMarkers(): boolean {
   return readLocal(SHOW_ALL_MARKERS_KEY) !== "0";
 }
-// "Update markers only when the map stops": on a slower phone the browse (not-
-// visited) city dots recomputing live on every pan frame is the felt lag. Turning
-// this on drops the live recompute and only refreshes them once the map settles
-// (moveend), so panning stays smooth. Opt-in; a stored "1" turns it on.
-function loadReduceMapWork(): boolean {
-  return readLocal(REDUCE_MAP_WORK_KEY) === "1";
+// On a touch device the browse (not-visited) city dots recomputing live on every
+// pan frame is the felt lag, so there they refresh only once the map settles
+// (moveend). The device decides; there is no setting.
+function touchDevice(): boolean {
+  return typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 }
 
 function loadScope(): CountryScope {
@@ -179,11 +186,11 @@ interface SettingsState {
   maxMarkers: number;
   setMaxMarkers: (value: number) => void;
   optimizeMarkers: boolean;
-  setOptimizeMarkers: (value: boolean) => void;
   showAllMarkers: boolean;
-  setShowAllMarkers: (value: boolean) => void;
+  /** Writes both marker settings for one of the three "Your markers" choices,
+   *  their only writer, so the store never holds a pair the choice can't show. */
+  setMarkerMode: (mode: MarkerMode) => void;
   reduceMapWork: boolean;
-  setReduceMapWork: (value: boolean) => void;
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   locale: Locale;
@@ -225,20 +232,15 @@ export const useSettings = create<SettingsState>((set) => ({
     set({ maxMarkers });
   },
   optimizeMarkers: loadOptimizeMarkers(),
-  setOptimizeMarkers: (optimizeMarkers) => {
-    writeLocal(OPTIMIZE_MARKERS_KEY, optimizeMarkers ? "1" : "0");
-    set({ optimizeMarkers });
-  },
   showAllMarkers: loadShowAllMarkers(),
-  setShowAllMarkers: (showAllMarkers) => {
+  setMarkerMode: (mode) => {
+    const optimizeMarkers = mode === "area";
+    const showAllMarkers = mode !== "thin";
+    writeLocal(OPTIMIZE_MARKERS_KEY, optimizeMarkers ? "1" : "0");
     writeLocal(SHOW_ALL_MARKERS_KEY, showAllMarkers ? "1" : "0");
-    set({ showAllMarkers });
+    set({ optimizeMarkers, showAllMarkers });
   },
-  reduceMapWork: loadReduceMapWork(),
-  setReduceMapWork: (reduceMapWork) => {
-    writeLocal(REDUCE_MAP_WORK_KEY, reduceMapWork ? "1" : "0");
-    set({ reduceMapWork });
-  },
+  reduceMapWork: touchDevice(),
   theme: loadTheme(),
   setTheme: (theme) => {
     writeLocal(THEME_KEY, theme);

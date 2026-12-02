@@ -130,6 +130,7 @@ test("Settings: choosing 'None' unloads station data", async ({ page }: { page: 
 
   // Switch the railway-station source to None in Settings.
   await page.getByRole("button", { name: "Settings" }).click();
+  await page.locator(".settings-fold > summary", { hasText: "Places" }).click();
   await page.getByLabel("Railway stations").selectOption("none");
 
   // Back on the map, the station is gone from search (data unloaded, no reload).

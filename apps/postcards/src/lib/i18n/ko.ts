@@ -64,14 +64,12 @@ export const ko: Messages = {
   "settings.title": "설정",
   "settings.appearance.title": "화면 표시",
   "settings.android.title": "Android 앱",
-  "settings.android.desc":
-    "Postcards는 GitHub에서 내려받는 Android 앱으로도 쓸 수 있습니다. 여기 있는 장소는 앱으로 저절로 옮겨지지 않으니, 내 데이터에서 내보낸 뒤 앱에서 그 파일을 가져오세요.",
+  "settings.android.desc": "장소는 저절로 옮겨지지 않습니다. 내 데이터에서 내보낸 뒤 앱에서 그 파일을 가져오세요.",
   "settings.android.link": "Android 앱 받기",
   "settings.android.linkTitle": "GitHub에서 Postcards Android 앱(APK) 내려받기",
   "settings.offlineMode.title": "오프라인 모드",
   "settings.offlineMode.toggle": "완전 오프라인 — 네트워크 요청 없음",
-  "settings.offlineMode.desc":
-    "완전히 자체 완결형으로 실행합니다. 아래 온라인 기능의 모든 항목에 우선합니다 — 지도는 내장 오프라인 기본 지도로 유지되고 가이드는 절대 불러오지 않습니다. 장소와 저널은 어차피 이 기기를 떠나지 않습니다.",
+  "settings.offlineMode.desc": "아래 온라인 기능에 우선합니다. 지도는 오프라인 기본 지도로 유지되고 가이드는 불러오지 않습니다.",
   "settings.places.title": "장소",
   "settings.scope.title": "국가로 세는 기준",
   "settings.scope.desc":
@@ -83,36 +81,25 @@ export const ko: Messages = {
   "settings.stations.desc.trainline":
     "Trainline 공개 데이터베이스(ODbL)의 유럽 기차역 약 44,000곳. 이 빌드에서 불러올 수 있는 유일한 공개 데이터이며, 전 세계 데이터(Wikidata/OSM)는 나중에 추가할 수 있습니다.",
   "settings.stations.desc.none": "기차역을 불러오지 않습니다 — 검색, 지도, 통계에 나타나지 않습니다.",
-  "settings.map.advanced": "추가 지도 옵션 및 오프라인 팩",
   "settings.optimize.title": "최적화",
-  "settings.optimize.intro": "장소를 많이 표시해도 지도를 빠르고 읽기 쉽게 유지합니다.",
-  "settings.optimize.markersDesc": "마커가 적을수록 휴대폰에서 이동이 부드럽습니다.",
-  "settings.map.optimize": "지역당 도시 하나만 표시",
-  "settings.map.optimizeDesc":
-    "지도를 빠르게 유지합니다: 각 지역에서 방문한 가장 큰 도시만 표시합니다. 즐겨찾기와 내 장소는 항상 표시됩니다. 모든 도시를 보려면 끄세요.",
-  "settings.map.showAll": "모든 장소 한 번에 표시",
-  "settings.map.showAllDesc":
-    "방문한 깃발과 위시리스트 점을 축소해도 모두 함께 표시합니다 — 어디를 다녀왔는지 친구에게 보여주기에 좋습니다. 마커가 겹쳐도 솎아내지 않습니다.",
-  "settings.map.reduceWork": "지도가 멈췄을 때만 마커 갱신",
-  "settings.map.reduceWorkDesc":
-    "느린 폰에서 더 부드러운 이동: 방문하지 않은 도시 점을 매 프레임이 아니라 지도가 멈춘 뒤에 갱신합니다. 내 장소는 영향을 받지 않습니다.",
-  "settings.map.title": "지도",
+  "settings.map.markers": "내 마커",
+  "settings.map.markers.every": "축소해도 모든 장소",
+  "settings.map.markers.thin": "축소 시 겹치는 마커 숨기기",
+  "settings.map.markers.area": "지역당 도시 하나",
+  "settings.map.title": "오프라인 지도",
   "settings.online.title": "온라인 기능",
-  "settings.online.desc": "인터넷을 사용하는 모든 것을 한곳에. 원하는 것만 켜세요.",
   "settings.online.offlineNote": "오프라인 모드가 켜져 있으면 비활성화됩니다 — 위에서 끄면 사용할 수 있습니다.",
   "settings.detailedMap.toggle": "상세 온라인 지도 사용 (OpenStreetMap)",
   "settings.detailedMap.maxMarkers": "화면에 표시할 최대 마커 수",
   "settings.detailedMap.unlimited": "무제한",
-  "settings.offline.desc":
-    "상세 OpenStreetMap 지도를 오프라인용으로 저장하세요: 전 세계 또는 한 지역을 실제 용량을 미리 보고 내려받을 수 있습니다. 패키지는 개요 확대 수준(국가, 대도시)을 포함하며, 온라인에서 둘러본 거리 수준 지역은 자동으로 오프라인에 보관됩니다. 타일은 OpenStreetMap에서 제공되며 내려받기를 누를 때만 가져옵니다.",
+  "settings.offline.desc": "OpenStreetMap 지도를 개요 확대 수준(국가, 대도시)으로 오프라인용 저장합니다. 내려받기를 누르기 전에는 아무것도 받지 않습니다.",
   "settings.offline.offlineNote": "오프라인 모드에서는 다운로드가 비활성화됩니다 — 지도나 전체 도시 목록을 저장하려면 모드를 끄세요.",
   "settings.offline.tileMeta": "타일 {tiles}개 · 약 {mb} MB",
   "settings.offline.cappedSuffix": " (상한 적용됨)",
   "settings.offline.savedSuffix": " · {date}에 저장됨",
   "settings.offline.download": "내려받기",
   "settings.offline.redownload": "다시 내려받기",
-  "settings.offline.sizeNote":
-    "용량은 추정치입니다(타일당 약 18 KB). 타일은 사용하지 않으면 브라우저 캐시에 약 30일간 남아 있으며, 온라인 지도에서 어떤 지역을 둘러보면 그 지역도 오프라인에서 사용할 수 있게 됩니다.",
+  "settings.offline.sizeNote": "용량은 추정치입니다.",
   "settings.cities.title": "전 세계 도시 목록",
   "settings.cities.meta": "~17 MB · 약 12.5만 개의 소도시·마을을 검색에 추가",
   "settings.cities.download": "다운로드",
@@ -135,8 +122,7 @@ export const ko: Messages = {
   "settings.offline.toast.reset": "지도 캐시와 보기 설정이 초기화되었습니다.",
   "settings.guides.toggle": "온라인일 때 가이드 개요 자동으로 불러오기",
   "settings.packs.title": "커뮤니티 데이터 팩",
-  "settings.packs.desc":
-    "누구나 공유하는 오픈 라이선스 장소 모음(POI, 지하철역, 산장 등)을 추가하세요. GitHub 링크를 붙여넣거나 파일을 가져오세요 — 팩은 검증·정화된 비활성 데이터이며, 그 장소들은 검색과 지도 표시가 가능해집니다. 팩을 제거해도 일지에는 영향이 없습니다.",
+  "settings.packs.desc": "GitHub 링크나 파일로 오픈 라이선스 장소 모음을 추가하세요. 팩을 제거해도 일지에는 영향이 없습니다.",
   "settings.packs.urlLabel": "팩 파일의 GitHub 링크",
   "settings.packs.offlineNote": "오프라인 모드에서는 링크로 팩 추가가 비활성화됩니다 — 대신 팩 파일을 가져오세요.",
   "settings.packs.add": "추가",
@@ -148,11 +134,7 @@ export const ko: Messages = {
   "settings.packs.toast.removed": "“{name}” 제거됨.",
   "settings.packs.toast.failed": "해당 데이터 팩을 추가할 수 없습니다.",
   "settings.publish.title": "공유 가능한 사이트 게시",
-  "settings.publish.desc":
-    "여행 하나, 기간, 또는 전체를 어디에서나 호스팅할 수 있는 독립형 읽기 전용 여행 블로그 웹사이트로 만드세요 — 폴더, USB 메모리, GitHub Pages, Netlify, Nextcloud. 하나의 파일로 오프라인에서 실행되고, 사진의 GPS를 제거하며, 암호로 잠글 수 있습니다.",
-  "settings.publish.button": "게시 모드",
-  "settings.data.cloudNote":
-    "클라우드 동기화(Nextcloud, Google Drive 등)는 예정되어 있습니다. 지금은 파일을 내보내 동기화된 폴더에 넣으세요.",
+  "settings.data.cloudNote": "다른 곳에 사본을 두려면 파일을 동기화된 폴더로 내보내세요.",
 
   // ── Statistics screen ────────────────────────────────────────────────────
   "stats.title": "통계",
@@ -1080,9 +1062,9 @@ export const ko: Messages = {
   "intro.cities.title": "전체 도시 목록",
   "intro.cities.desc": "모든 도시와 마을(~17MB), 오프라인 검색.",
   "intro.recommend.title": "휴대폰을 사용 중이시네요",
-  "intro.recommend.desc": "휴대폰에 권장하는 더 부드러운 지도 설정을 켜세요 — 설정에서 언제든 바꿀 수 있습니다.",
+  "intro.recommend.desc": "지역당 도시 하나만 표시해 휴대폰에서 지도를 부드럽게 유지하세요 — 설정에서 언제든 바꿀 수 있습니다.",
   "intro.recommend.apply": "권장 설정 사용",
-  "intro.recommend.toast": "이 기기에 부드러운 지도 설정을 켰습니다.",
+  "intro.recommend.toast": "지역당 도시 하나 표시를 켰습니다.",
   "intro.optimize.title": "빠른 지도",
   "intro.optimize.desc": "장소가 많나요? 지역당 도시 하나만 표시하면 지도가 부드럽게 유지됩니다. 설정 → 최적화에서 언제든지 변경할 수 있습니다.",
   "intro.more": "더 많은 오프라인 지도와 장소 팩은 설정에 있습니다.",
