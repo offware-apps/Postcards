@@ -333,8 +333,9 @@ Sources: `apps/postcards/src/lib/reference/referenceData.ts` (searchAirports 250
 
 `searchPlaces` (`search.ts:15-79`) is the single entry point the UI uses. It fans the query out to
 all four per-kind searches (each capped at `limit`, default 8), wraps rows as
-`SearchResult { place: PlaceRef, detail }` — detail lines like `"Country"`, `"City · France"`,
-`"Airport · Paris, France"`, `"Heritage site · Peru"` — and gives airports a display name of
+`SearchResult { place: PlaceRef, detail }` — detail lines like `"Country"`, `"City · Île-de-France, France"`,
+`"Airport · Paris, France"`, `"Heritage site · Peru"`, each kind label in the app's language through the
+translate function `t` the caller passes — and gives airports a display name of
 `` `${a.name} (${a.id})` ``.
 
 Outside the IATA fast path, results are first concatenated in a fixed kind order — countries,

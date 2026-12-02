@@ -34,6 +34,7 @@ export function PlaceSearch({
   const showToast = useToast((s) => s.show);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(-1);
+  const [announce, setAnnounce] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const focusNonce = useUi((s) => s.searchFocusNonce);
@@ -65,8 +66,12 @@ export function PlaceSearch({
   const dq = useDeferredValue(q);
   // Airports, heritage sites and stations land a moment after first paint: search again then.
   const gazGen = useGazetteerGeneration();
-  const results = useMemo(() => searchPlaces(ref, dq), [ref, dq, gazGen]);
+  const results = useMemo(() => searchPlaces(ref, dq, t), [ref, dq, gazGen, t]);
   const notFound = dq.trim().length >= 2 && results.length === 0;
+
+  // Any change to the query, however made, ends the "marked visited" announcement,
+  // which then gives the live region back to the result count.
+  useEffect(() => setAnnounce(""), [q]);
 
   // Keep the active option visible as arrows move it.
   useEffect(() => {
@@ -104,10 +109,16 @@ export function PlaceSearch({
     // record instead of rewriting the whole visits table.
     const prev = findByPlace(useVisits.getState().visits, place);
     void toggleVisit(place);
-    // Adds are silent (the chip flips to ✓ in place); only a removal — which
-    // can drop photos/notes — gets a toast, and only so it can be undone.
-    if (prev?.status === "visited")
+    // An add is announced in the live region (the chip flips to ✓ in place);
+    // only a removal — which can drop photos/notes — gets a toast, to undo it.
+    if (prev?.status === "visited") {
+      setAnnounce(""); // a stale "marked visited" would contradict the removal
       showToast(t("places.row.removedToast", { name: place.name }), () => restoreVisit(prev));
+    } else {
+      // A second same-named place gets a changed string, so the live region speaks again.
+      const text = t("search.markedVisited", { name: place.name });
+      setAnnounce((current) => (current === text ? `${text} ` : text));
+    }
     inputRef.current?.focus();
   }
 
@@ -124,7 +135,7 @@ export function PlaceSearch({
       // The deferred results can lag a keystroke behind a fast typist — for
       // the ACTION, fall back to a synchronous scan so Enter never lands on a
       // stale list or silently does nothing.
-      const list = q === dq ? results : searchPlaces(ref, q);
+      const list = q === dq ? results : searchPlaces(ref, q, t);
       const r = list[active >= 0 && active < list.length ? active : 0];
       // Return commits the top match (flies there) AND leaves the search bar —
       // blur it so the keyboard drops and you're back on the map/list. Shift+Enter
@@ -205,11 +216,12 @@ export function PlaceSearch({
         </button>
       )}
       <p className="sr-only" role="status" aria-live="polite">
-        {notFound
-          ? t("search.noMatches", { q: dq.trim() })
-          : results.length > 0
-            ? t.plural("search.results", results.length)
-            : ""}
+        {announce ||
+          (notFound
+            ? t("search.noMatches", { q: dq.trim() })
+            : results.length > 0
+              ? t.plural("search.results", results.length)
+              : "")}
       </p>
       {results.length > 0 && (
         <div

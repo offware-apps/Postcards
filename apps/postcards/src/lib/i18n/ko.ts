@@ -822,6 +822,9 @@ export const ko: Messages = {
   "search.results_other": "결과 {count}개",
   "search.resultsAria": "검색 결과",
   "search.addChip": "추가",
+  "search.kind.city": "도시",
+  "search.kind.heritage": "세계유산",
+  "search.markedVisited": "{name} 방문으로 표시됨",
   "search.addOwn": "여기에 없나요? “{q}”을(를) 내 장소로 추가하세요",
   "search.notInData": "“{q}”은(는) 로드된 데이터에 없습니다.",
 

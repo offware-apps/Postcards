@@ -824,6 +824,9 @@ export const fr: Messages = {
   "search.results_other": "{count} résultats",
   "search.resultsAria": "Résultats de recherche",
   "search.addChip": "Ajouter",
+  "search.kind.city": "Ville",
+  "search.kind.heritage": "Site du patrimoine",
+  "search.markedVisited": "{name} marqué comme visité",
   "search.addOwn": "Pas ici ? Ajoutez « {q} » comme votre propre lieu",
   "search.notInData": "« {q} » n'est pas dans les données chargées.",
 
