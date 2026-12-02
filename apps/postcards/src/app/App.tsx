@@ -28,7 +28,6 @@ import {
   BookIcon,
   GearIcon,
   InfoIcon,
-  StarIcon,
 } from "../ui/icons";
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useInstallPrompt } from "../lib/hooks/useInstallPrompt";
@@ -380,19 +379,6 @@ export function App() {
                   ⬇ <span aria-hidden>{t("topbar.install")}</span>
                 </button>
               )}
-              <a
-                className="topbar-about topbar-star"
-                href="https://github.com/offware-apps/Postcards"
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t("topbar.githubStar")}
-                aria-label={t("topbar.githubStar")}
-              >
-                <span className="star-glyph" aria-hidden>
-                  <StarIcon />
-                </span>
-                <span>{t("topbar.github")}</span>
-              </a>
               <button
                 type="button"
                 className="topbar-about"

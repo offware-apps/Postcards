@@ -196,7 +196,6 @@ button {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
-  text-decoration: none; /* the ⭐ GitHub link is a pill, not an underlined link */
 }
 .topbar-about svg {
   width: 16px;
@@ -1074,15 +1073,6 @@ h1.brand {
 .ss-been {
   color: var(--stat-been);
 }
-.ss-air {
-  color: var(--stat-air);
-}
-.ss-want {
-  color: var(--stat-want);
-}
-.ss-fav {
-  color: var(--stat-fav);
-}
 .ss-label {
   font-size: 12px;
   color: var(--muted);
@@ -1705,20 +1695,9 @@ h1.brand {
   font-size: 12px;
   color: var(--muted);
 }
-/* The cities count is the headline number — full-width and large across the top
-   of the KPI grid, with the other tiles (countries, big/mega cities, monuments)
-   below it. */
-.kpi-hero {
-  grid-column: 1 / -1;
-  align-items: baseline;
-  flex-direction: row;
-  gap: 8px;
-}
-.kpi-hero .kpi-num {
-  font-size: clamp(2.6rem, 13vw, 3.4rem);
-}
-.kpi-hero .kpi-label {
-  font-size: 14px;
+/* No big cities, stations, airports or monuments yet: no empty row. */
+.kpi-row:empty {
+  display: none;
 }
 .country-card {
   background: var(--surface);
@@ -2500,6 +2479,7 @@ a.btn-ghost {
   text-align: center;
 }
 .about-foot a,
+.about-version a,
 .guide-search a {
   color: var(--accent);
   font-weight: 600;
@@ -4328,16 +4308,6 @@ button.brand {
 button.brand:hover,
 button.brand:focus-visible {
   color: var(--accent);
-}
-
-/* GitHub link: the yellow star reads as "go star it". The glyph stays visible
-   even when narrow-screen rules hide the action labels — without this the
-   button collapsed to an empty pill. */
-.topbar-star .star-glyph {
-  display: inline-flex;
-  color: #f5b301;
-  font-size: 15px;
-  line-height: 1;
 }
 
 /* Desktop top bar order: brand · tabs (left) · search (right) · actions.

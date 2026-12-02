@@ -57,7 +57,7 @@ function listLength(): number {
 
 describe("stats tiles drill into the places they count", () => {
   it.each([
-    ["cities", 1],
+    ["airports", 1],
     ["big cities", 1],
     ["megacities", 1],
     ["monuments", 1],

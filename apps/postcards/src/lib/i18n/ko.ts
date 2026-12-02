@@ -36,8 +36,6 @@ export const ko: Messages = {
   "topbar.goToMap": "지도로 이동",
   "topbar.install": "앱 설치",
   "topbar.installAria": "앱 설치",
-  "topbar.githubStar": "GitHub에서 Postcards에 별표 주기",
-  "topbar.github": "GitHub",
   "topbar.howItWorks": "작동 방식",
   "topbar.settings": "설정",
 
@@ -166,15 +164,12 @@ export const ko: Messages = {
   "stats.continents.count": "{total}개 대륙 중 {visited}개",
   "stats.totalsAria": "내 합계",
   "stats.kpi.visitedTitle": "방문한 장소 보기",
-  "stats.kpi.cities": "도시",
-  "stats.kpi.countries": "국가",
   "stats.kpi.bigCities": "대도시",
   "stats.kpi.megaCities": "메가시티",
   "stats.kpi.airports": "공항",
   "stats.kpi.stations": "기차역",
   "stats.kpi.monuments": "기념물",
   "stats.kpi.monumentsTitle": "기념물 목록 보기",
-  "stats.kpi.countriesTitle": "내 국가 보기",
   "stats.byContinent.title": "대륙별",
   "stats.bands.title": "도시 규모별",
   "stats.bands.mega": "메가시티 (100만+)",
@@ -233,10 +228,6 @@ export const ko: Messages = {
   "statStrip.totalsAria": "내 합계",
   "statStrip.countries": "국가",
   "statStrip.been": "방문",
-  "statStrip.airports": "공항",
-  "statStrip.stations": "기차역",
-  "statStrip.want": "가고 싶은",
-  "statStrip.fav": "즐겨찾기",
   "statStrip.openAria": "{label} 열기",
   "statStrip.visitedAria": "{den} {label} 중 {num} 방문 ({pct}) — {label} 열기",
 
@@ -1065,6 +1056,7 @@ export const ko: Messages = {
   "shortcuts.escape": "닫기 / 검색 지우기",
   "attribution.label": "데이터 출처:",
   "about.version": "버전 {version}",
+  "about.source": "GitHub 소스 코드",
   "about.gotIt": "확인",
 
   // ── First-run intro ──────────────────────────────────────────────────────

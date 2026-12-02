@@ -285,8 +285,8 @@ export function StatsView() {
         });
     };
   }
-  // Open the visited Places list narrowed to a population band (0 = all cities,
-  // 100k = big cities, 1M = megacities) via the app's ONE shared filter, so the
+  // Open the visited Places list narrowed to a population band (100k = big
+  // cities, 1M = megacities) via the app's ONE shared filter, so the
   // tile drills into exactly the cities it counts.
   function openCitiesFiltered(minPop: number) {
     // A world-level tile: clear any country drill-down a card left set, so this
@@ -421,25 +421,10 @@ export function StatsView() {
           </p>
         </div>
 
+        {/* The bars above already give countries and cities, so the row keeps
+            only the counts they don't: big cities, megacities, stations,
+            airports and monuments. */}
         <div className="kpi-row" aria-label={t("stats.totalsAria")}>
-          <button
-            type="button"
-            className="kpi kpi-hero"
-            title={t("stats.kpi.visitedTitle")}
-            onClick={() => openCitiesFiltered(0)}
-          >
-            <span className="kpi-num kpi-been">{formatInt(coverage.citiesVisited)}</span>
-            <span className="kpi-label">{t("stats.kpi.cities")}</span>
-          </button>
-          <button
-            type="button"
-            className="kpi"
-            title={t("stats.kpi.countriesTitle")}
-            onClick={() => openWorld("countries")}
-          >
-            <span className="kpi-num kpi-air">{formatInt(coverage.countriesVisited)}</span>
-            <span className="kpi-label">{t("stats.kpi.countries")}</span>
-          </button>
           {bands.mega + bands.large > 0 && (
             <button
               type="button"
