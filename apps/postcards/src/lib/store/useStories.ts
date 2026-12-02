@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { backfillUpdatedAt, stampDeletion, stampNow } from "../schema/helpers";
+import { backfillUpdatedAt, isCalendarDay, stampDeletion, stampNow } from "../schema/helpers";
 import type { Photo, PlaceRef, Story } from "../schema/models";
 import * as db from "../db/storiesDb";
 import * as visitsDb from "../db/visitsDb";
@@ -62,6 +62,10 @@ export const useStories = create<StoriesState>((set, get) => ({
     set({ stories, loaded: true });
   },
   async addStory({ place = null, extraPlaces, date, endDate, title, text, photos = [], folder = null, tags, tripId }) {
+    // A story's day is required and the file schema refuses anything but a real
+    // YYYY-MM-DD, so an empty or bad one is an error here rather than a story that
+    // fails every export. A bad `endDate` is optional, so it is just left out below.
+    if (!isCalendarDay(date)) throw new Error(`addStory: "${date}" is not a calendar day`);
     const at = new Date().toISOString();
     // Stamp coordinates from the in-memory gazetteer so a published journey can
     // plot each place without it (the site is self-contained; the bundle is only
@@ -77,7 +81,7 @@ export const useStories = create<StoriesState>((set, get) => ({
       ...(stampedPlace ? { place: stampedPlace } : {}),
       ...(stampedExtras ? { extraPlaces: stampedExtras } : {}),
       date,
-      ...(endDate && endDate > date ? { endDate } : {}),
+      ...(endDate && isCalendarDay(endDate) && endDate > date ? { endDate } : {}),
       title,
       text,
       ...(folder && folder.trim() ? { folder: folder.trim() } : {}),
@@ -98,6 +102,11 @@ export const useStories = create<StoriesState>((set, get) => ({
     if (changes.place) changes = { ...changes, place: stampPlaceCoords(changes.place) };
     if (changes.extraPlaces)
       changes = { ...changes, extraPlaces: changes.extraPlaces.map(stampPlaceCoords) };
+    // A day the file schema refuses keeps the stored one. `date` is required, so an
+    // empty one keeps it too; an empty or absent `endDate` still clears the range
+    // (the cleanup below drops it, as it does one not after `date`).
+    if (changes.date !== undefined && !isCalendarDay(changes.date)) changes = { ...changes, date: existing.date };
+    if (changes.endDate && !isCalendarDay(changes.endDate)) changes = { ...changes, endDate: existing.endDate };
     const updated: Story = { ...existing, ...changes, updatedAt: stampNow() };
     // Drop any optional key that was cleared, so we never persist an empty value
     // (the schema forbids empty folder/tags and never injects an unset key).

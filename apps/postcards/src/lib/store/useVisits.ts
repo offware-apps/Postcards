@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import {
   backfillUpdatedAt,
+  calendarDayOrNull,
+  editedDate,
+  isCalendarDay,
   MAX_PHOTOS_PER_VISIT,
   normalizeVisitPhotos,
   placeKey,
@@ -130,6 +133,8 @@ export const useVisits = create<VisitsState>((set, get) => ({
     set({ visits: [...byId.values()], loaded: true });
   },
   async addVisit({ place, date = null, note = null, status = "visited", favorite = false }) {
+    // A date that is no real YYYY-MM-DD reads as none, so the stored or today's date applies.
+    date = calendarDayOrNull(date);
     const existing = findByPlace(get().visits, place);
     // Stamp coordinates onto the record now, while the place is fresh from the
     // in-memory gazetteer — so it can be mapped later without it (published
@@ -227,7 +232,11 @@ export const useVisits = create<VisitsState>((set, get) => ({
       ...existing,
       // Only the fields the caller passed change; text is sanitized like the
       // portable file would on import (inert data, same caps).
-      ...(details.date !== undefined ? { date: details.date || null } : {}),
+      // A date that is no real YYYY-MM-DD (a five-digit year from <input type=date>
+      // fails every export) keeps the stored one. Empty still clears.
+      ...(details.date !== undefined
+        ? { date: editedDate(details.date, existing.date, isCalendarDay) }
+        : {}),
       ...(details.note !== undefined
         ? { note: details.note?.trim() ? sanitizeText(details.note, 2000) : null }
         : {}),
@@ -260,7 +269,9 @@ export const useVisits = create<VisitsState>((set, get) => ({
     const touched: Visit[] = [];
     let added = 0;
     let updated = 0;
-    for (const item of incoming) {
+    for (const raw of incoming) {
+      // A refused date reads as none: a new place gets none, a known one keeps its own.
+      const item = { ...raw, date: calendarDayOrNull(raw.date) };
       const key = placeKey(item.place);
       const existing = byKey.get(key);
       if (existing) {

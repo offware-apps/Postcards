@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 
 const downscale = vi.hoisted(() => ({ fileToPostcard: vi.fn() }));
 vi.mock("../../src/lib/image/downscale", () => downscale);
@@ -69,6 +69,39 @@ describe("StoryComposer save", () => {
     expect(stored.tags).toEqual(["sunny", "+beach"]);
     expect(stored.photos?.map((p) => p.caption)).toEqual(["@the view", null]);
     expect(roundTrip()).toEqual([stored]);
+  });
+});
+
+describe("StoryComposer date", () => {
+  it("keeps Save disabled while the date is a five-digit year, and enables it for a real day", () => {
+    render(<StoryComposer storyId={null} onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Title (optional)"), { target: { value: "Lyon" } });
+    const save = screen.getByRole("button", { name: "Save postcard" });
+    const date = document.getElementById("story-date") as HTMLInputElement;
+    fireEvent.change(date, { target: { value: "20245-05-01" } });
+    expect(date.value).toBe("20245-05-01"); // the field really holds it, so the test means something
+    expect(save).toBeDisabled();
+    fireEvent.change(date, { target: { value: "2024-05-01" } });
+    expect(save).toBeEnabled();
+  });
+
+  it("keeps Save disabled while the end date is a five-digit year, new or edited", async () => {
+    const BAD_END = "20245-05-10";
+    render(<StoryComposer storyId={null} onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Title (optional)"), { target: { value: "Lyon" } });
+    fireEvent.change(document.getElementById("story-date")!, { target: { value: "2024-05-01" } });
+    const end = document.getElementById("story-enddate") as HTMLInputElement;
+    fireEvent.change(end, { target: { value: BAD_END } });
+    expect(end.value).toBe(BAD_END);
+    expect(screen.getByRole("button", { name: "Save postcard" })).toBeDisabled();
+    fireEvent.change(end, { target: { value: "" } }); // an empty end day is a one-day postcard
+    expect(screen.getByRole("button", { name: "Save postcard" })).toBeEnabled();
+    cleanup();
+
+    const s = await useStories.getState().addStory({ date: "2024-05-01", endDate: "2024-05-03", title: "Paris", text: "" });
+    render(<StoryComposer storyId={s.storyId} onClose={() => {}} />);
+    fireEvent.change(document.getElementById("story-enddate")!, { target: { value: BAD_END } });
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 });
 

@@ -7,6 +7,7 @@ import {
   MAX_PLACES_PER_STORY,
   MAX_TAGS_PER_STORY,
   MAX_TAG_LEN,
+  calendarDateOrNull,
   isCalendarDate,
 } from "./helpers";
 import { isDecodableDataUrl } from "../image/photoBlobs";
@@ -120,13 +121,6 @@ const optionalLabel = (max = 80) =>
       return s.length ? s : undefined;
     })
     .optional();
-
-/** An optional visit or trip date that has the right shape but names no real day
- *  (2024-13-45, 2024-02-30) loads as undated instead of failing the whole file:
- *  the CSV import once stored such dates, so files the app itself wrote carry them,
- *  and a date nothing can place on a calendar is no date. */
-const calendarDateOrNull = (v: string | null | undefined): string | null =>
-  v != null && isCalendarDate(v) ? v : null;
 
 /** One personal tag on a postcard (a mood, a weather note, a free label) — a
  *  bounded, sanitized, non-empty string. Personal data, never reference data
