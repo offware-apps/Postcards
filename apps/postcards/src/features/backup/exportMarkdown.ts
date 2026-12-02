@@ -1,6 +1,6 @@
 import type { Trip, Visit } from "../../lib/schema/models";
 import type { ReferenceData } from "../../lib/reference/types";
-import { computeCoverage } from "../stats/computeStats";
+import { computeCoverage, onlyVisited } from "../stats/computeStats";
 import { travelTotals, tripDistanceKm } from "../travel/distance";
 import { MODE_LABEL } from "../travel/modes";
 import { tripChain } from "../travel/tripStops";
@@ -31,14 +31,17 @@ export function toMarkdown(visits: Visit[], trips: Trip[], ref: ReferenceData): 
   const lines: string[] = [];
   lines.push("# Places I've been");
   lines.push("");
+  const count = (n: number, one: string, many: string) =>
+    `**${formatInt(n)} ${n === 1 ? one : many}**`;
   lines.push(
-    `**${formatInt(cov.countriesVisited)} countries** (${formatPercent(cov.worldPct)} of the world) · ` +
-      `**${formatInt(cov.citiesVisited)} cities**`,
+    `${count(cov.countriesVisited, "country", "countries")} ` +
+      `(${formatPercent(cov.worldPct)} of the world) · ` +
+      count(cov.citiesVisited, "city", "cities"),
   );
   lines.push("");
   lines.push("| Place | Type | Country | Date |");
   lines.push("| --- | --- | --- | --- |");
-  const sorted = [...visits].sort((a, b) => a.place.name.localeCompare(b.place.name));
+  const sorted = onlyVisited(visits).sort((a, b) => a.place.name.localeCompare(b.place.name));
   for (const v of sorted) {
     const country = ref.countryByIso2(v.place.countryId)?.name ?? v.place.countryId;
     lines.push(
@@ -51,7 +54,7 @@ export function toMarkdown(visits: Visit[], trips: Trip[], ref: ReferenceData): 
     lines.push("");
     lines.push("## Travel log");
     lines.push("");
-    lines.push(`**${formatInt(totals.trips)} trips** · **${formatKm(totals.totalKm)}** travelled`);
+    lines.push(`${count(totals.trips, "trip", "trips")} · **${formatKm(totals.totalKm)}** travelled`);
     lines.push("");
     lines.push("| From | To | Mode | Date | Distance |");
     lines.push("| --- | --- | --- | --- | --- |");
