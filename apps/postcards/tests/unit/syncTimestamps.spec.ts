@@ -101,7 +101,7 @@ describe("store stamps updatedAt on mutation (addedAt stays immutable)", () => {
     vi.setSystemTime(new Date("2026-05-01T00:00:00.000Z"));
     useVisits.setState({ visits: [] });
 
-    const added = await useVisits.getState().addVisit({ place });
+    const added = (await useVisits.getState().addVisit({ place }))!;
     expect(added.updatedAt).toBe("2026-05-01T00:00:00.000Z");
     const addedAt = added.addedAt;
 

@@ -1101,6 +1101,7 @@ export const fr: Messages = {
   "update.available": "Une nouvelle version est disponible.",
   "update.reload": "Recharger",
   "storage.blocked": "Fermez Postcards dans vos autres onglets pour finir de l'ouvrir ici.",
+  "storage.saveFailed": "Cette modification n'a pas été enregistrée : le stockage de l'appareil est peut-être plein.",
   "loadFailure.text": "Une partie de Postcards ne s'est pas chargée, souvent parce que la connexion a été coupée. Vos lieux sont en sécurité sur cet appareil.",
   "loadFailure.reload": "Recharger",
   "loadFailure.reloadTitle": "Recharger Postcards et réessayer",

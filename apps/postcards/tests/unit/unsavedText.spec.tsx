@@ -14,7 +14,7 @@ const PNG =
 afterEach(cleanup);
 
 it("a city note left by Escape or Back is saved", () => {
-  const setDetails = vi.fn(async () => {});
+  const setDetails = vi.fn(async () => true);
   useVisits.setState({
     visits: [
       {
@@ -39,7 +39,7 @@ it("a city note left by Escape or Back is saved", () => {
 });
 
 it("a city note already saved on blur is not written again on leaving", () => {
-  const setDetails = vi.fn(async () => {});
+  const setDetails = vi.fn(async () => true);
   useVisits.setState({
     visits: [
       {
@@ -64,7 +64,7 @@ it("a city note already saved on blur is not written again on leaving", () => {
 });
 
 it("a photo caption left by Escape is saved", () => {
-  const setPhotoCaption = vi.fn(async () => {});
+  const setPhotoCaption = vi.fn(async () => true);
   useVisits.setState({ setPhotoCaption });
   render(<PhotoGallery visitId="v1" photos={[{ src: PNG, caption: null }]} placeName="Shanghai" />);
   fireEvent.click(screen.getByRole("button", { name: /View 1 photo/ }));

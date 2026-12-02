@@ -1099,6 +1099,7 @@ export const en = {
   "update.available": "A new version is available.",
   "update.reload": "Reload",
   "storage.blocked": "Close Postcards in your other tabs to finish opening it here.",
+  "storage.saveFailed": "That change was not saved: this device's storage may be full.",
 
   // ── Code that failed to download ──────────────────────────────────────────
   "loadFailure.text": "Part of Postcards did not load, often because the connection dropped. Your places are safe on this device.",

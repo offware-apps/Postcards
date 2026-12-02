@@ -44,9 +44,9 @@ describe("a restored place survives the next sync", () => {
   });
 
   it("when the deletion was never synced", async () => {
-    const v = await useVisits.getState().addVisit({
+    const v = (await useVisits.getState().addVisit({
       place: { kind: "country", id: "FR", name: "France", countryId: "FR" },
-    });
+    }))!;
     const backup = serializeFile(useVisits.getState().visits);
     await tick();
     await useVisits.getState().removeVisit(v.visitId);
@@ -56,10 +56,10 @@ describe("a restored place survives the next sync", () => {
   });
 
   it("when the remote already holds the deletion", async () => {
-    const trip = await useTrips.getState().addTrip({
+    const trip = (await useTrips.getState().addTrip({
       from: { kind: "country", id: "FR", name: "France", countryId: "FR" },
       to: { kind: "country", id: "JP", name: "Japan", countryId: "JP" },
-    });
+    }))!;
     const backup = serializeFile([], useTrips.getState().trips);
     await runDeviceSync(cfg);
     await tick();

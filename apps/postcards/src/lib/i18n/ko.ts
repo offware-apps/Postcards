@@ -1093,6 +1093,7 @@ export const ko: Messages = {
   "update.available": "새 버전이 있습니다.",
   "update.reload": "새로고침",
   "storage.blocked": "이 탭에서 계속 열려면 다른 탭의 Postcards를 닫으세요.",
+  "storage.saveFailed": "변경 사항이 저장되지 않았습니다. 기기 저장 공간이 가득 찼을 수 있습니다.",
   "loadFailure.text": "Postcards의 일부를 불러오지 못했습니다. 대개 연결이 끊겼기 때문입니다. 장소는 이 기기에 안전하게 저장되어 있습니다.",
   "loadFailure.reload": "새로고침",
   "loadFailure.reloadTitle": "Postcards를 새로고침하고 다시 시도",

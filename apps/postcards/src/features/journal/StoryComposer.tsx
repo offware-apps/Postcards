@@ -265,9 +265,10 @@ export function StoryComposer({ storyId, onClose }: { storyId: string | null; on
     const cleanText = sanitizeText(text, 8000);
     const cleanFolder = sanitizeText(folder, 80);
     const cleanPhotos = photos.map((p) => ({ ...p, caption: sanitizeText(p.caption ?? "", 300) || null }));
+    let saved: boolean;
     if (storyId && existing) {
       // `place: undefined` with the key present tells the store to CLEAR a removed place.
-      await updateStory(storyId, {
+      saved = await updateStory(storyId, {
         place: place ?? undefined,
         extraPlaces: extras ?? [],
         date,
@@ -280,7 +281,7 @@ export function StoryComposer({ storyId, onClose }: { storyId: string | null; on
         tripId: tripLink,
       });
     } else {
-      await addStory({
+      const story = await addStory({
         place,
         extraPlaces: extras,
         date,
@@ -292,7 +293,10 @@ export function StoryComposer({ storyId, onClose }: { storyId: string | null; on
         tags,
         tripId: tripLink,
       });
+      saved = story !== null;
     }
+    // A refused save keeps the composer open with its draft; the store has said why.
+    if (!saved) return;
     clearDraft();
     if (keepOpen && !storyId) resetToNew();
     else onClose();
