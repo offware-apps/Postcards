@@ -1,7 +1,6 @@
+import { groupByPlace, joinPlace } from "../../lib/schema/helpers";
 import {
-  MAX_PHOTOS_PER_VISIT,
   normalizeVisitPhotos,
-  placeKey,
   PostcardsFileSchema,
   SCHEMA_VERSION,
   type Story,
@@ -100,29 +99,19 @@ export function importFile(text: string): ImportResult {
   // Migrate every record to the current photo shape (legacy `photo` -> `photos`)
   // so both the persisted copy and the in-memory copy are v3-shaped — otherwise a
   // restored postcard is invisible until the next reload.
-  // Enforce one-visit-per-place on import too (FR-015); when a hand-edited file
-  // lists a place twice, keep the first record's identity but UNION the galleries
-  // (photos are now the payload — dropping one silently would lose data).
-  const byPlace = new Map<string, Visit>();
-  for (const rawVisit of parsed.data.visits) {
-    const v = readStamps(normalizeVisitPhotos(rawVisit));
-    const key = placeKey(v.place);
-    const existing = byPlace.get(key);
-    if (!existing) {
-      byPlace.set(key, v);
-      continue;
-    }
-    const photos = [...(existing.photos ?? [])];
-    for (const p of v.photos ?? []) {
-      if (photos.length >= MAX_PHOTOS_PER_VISIT) break;
-      if (!photos.some((q) => q.src === p.src)) photos.push(p);
-    }
-    byPlace.set(key, { ...v, visitId: existing.visitId, addedAt: existing.addedAt, photos });
-  }
+  const migrated = parsed.data.visits.map((v) => readStamps(normalizeVisitPhotos(v)));
+  // Enforce one-visit-per-place on import too (FR-015): a file listing a place
+  // twice is joined the way a sync joins two devices' records (joinPlace), so no
+  // note, date, folder, star or visited status is dropped; photos past the
+  // MAX_PHOTOS_PER_VISIT a place holds are.
+  const byPlace = groupByPlace(migrated);
   // And one per visitId: the "visits" store is keyed on it, so two places sharing
   // an id would be two in memory and one on disk. Last-wins, like trips below.
   const visitById = new Map<string, Visit>();
-  for (const v of byPlace.values()) visitById.set(v.visitId, v);
+  for (const group of byPlace.values()) {
+    const { joined } = joinPlace(group);
+    visitById.set(joined.visitId, joined);
+  }
   const visits = [...visitById.values()];
   // Enforce one-record-per-tripId too — the "trips" store is keyed on tripId, so a
   // hand-edited file with a duplicate id would silently drop rows on persist and

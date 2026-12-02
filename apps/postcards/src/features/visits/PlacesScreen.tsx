@@ -43,6 +43,7 @@ import { FilterSummary } from "../../ui/FilterSummary";
 import { useT, type TFunction } from "../../lib/i18n";
 import { useTrips } from "../../lib/store/useTrips";
 import { useStories } from "../../lib/store/useStories";
+import { usePortableLoaded } from "../../lib/store/portable";
 import { isBackupDue } from "../../lib/backupReminder";
 import { BackupReminder, backUpNow } from "../backup/Backup";
 
@@ -489,8 +490,12 @@ function PlacesBackupReminder() {
   const trips = useTrips((s) => s.trips);
   const stories = useStories((s) => s.stories);
   const [dismissed, setDismissed] = useState(false);
+  // The nudge shows only once all three stores have loaded: before that,
+  // `hasData` counts only what has landed, and its "Back up now" would deliver
+  // a file missing the rest while still resetting the reminder clock.
+  const loaded = usePortableLoaded();
   const hasData = visits.length > 0 || trips.length > 0 || stories.length > 0;
-  if (dismissed || !isBackupDue(hasData, Date.now())) return null;
+  if (!loaded || dismissed || !isBackupDue(hasData, Date.now())) return null;
   return (
     <BackupReminder
       compact

@@ -1,4 +1,5 @@
 import type { Photo, PlaceRef, Visit } from "./models";
+import { canonicalJson } from "../sync/merge";
 
 // Zod-free constants & helpers shared by the always-loaded stores and screens.
 // models.ts (the Zod schemas) re-exports everything here, so schema consumers —
@@ -84,6 +85,68 @@ export const MAX_TAG_LEN = 40;
 /** Stable key used for dedupe: one visit per (kind, id). */
 export function placeKey(place: Pick<PlaceRef, "kind" | "id">): string {
   return `${place.kind}:${place.id}`;
+}
+
+/** Visits by place (placeKey), each group in list order. */
+export function groupByPlace(visits: Visit[]): Map<string, [Visit, ...Visit[]]> {
+  const byPlace = new Map<string, [Visit, ...Visit[]]>();
+  for (const v of visits) {
+    const key = placeKey(v.place);
+    const group = byPlace.get(key);
+    if (group) group.push(v);
+    else byPlace.set(key, [v]);
+  }
+  return byPlace;
+}
+
+const stampOf = (v: Visit): string => v.updatedAt ?? v.addedAt;
+
+/**
+ * The records of one place as one (FR-015). The newest is kept (ties by visitId,
+ * so every device picks the same one), with the others' photos added until the
+ * gallery holds MAX_PHOTOS_PER_VISIT (the rest are dropped), a note or folder
+ * from the newest record that has one, the earliest date any of them holds,
+ * starred if any of them is, and visited if any of them is: a place you have
+ * been to stays visited whichever record is newer. When the result differs from
+ * the newest record in any field, the status included, it is stamped 1 ms past
+ * it, so it wins over every device's copy of the records it joins, the newest's
+ * included, while a later edit still wins over it. The stamp, like the rest of
+ * the result, depends on the records alone, so two devices joining the same
+ * records write the same result and converge. Returns the others too, newest
+ * first: the records the join replaces.
+ */
+export function joinPlace(records: [Visit, ...Visit[]]): { joined: Visit; others: Visit[] } {
+  const group = [...records].sort(
+    (a, b) => stampOf(b).localeCompare(stampOf(a)) || a.visitId.localeCompare(b.visitId),
+  ) as [Visit, ...Visit[]];
+  const [kept, ...others] = group;
+  if (!others.length) return { joined: kept, others };
+  const photos = [...(kept.photos ?? [])];
+  const srcs = new Set(photos.map((p) => p.src));
+  for (const v of others) {
+    for (const p of v.photos ?? []) {
+      if (photos.length >= MAX_PHOTOS_PER_VISIT) break; // the gallery is full: drop the rest
+      if (!srcs.has(p.src)) {
+        srcs.add(p.src);
+        photos.push(p);
+      }
+    }
+  }
+  const newestHeld = <T>(field: (v: Visit) => T): T =>
+    group.map(field).find((x) => x != null) ?? field(kept);
+  const joined: Visit = {
+    ...kept,
+    status: group.some((v) => v.status === "visited") ? "visited" : kept.status,
+    favorite: others.some((v) => v.favorite) || kept.favorite,
+    // The earliest date any of them holds, since a date says when you first
+    // went; dates are YYYY-MM-DD, so they sort as text.
+    date: group.map((v) => v.date).filter((d): d is string => !!d).sort()[0] ?? kept.date,
+    note: newestHeld((v) => v.note),
+    folder: newestHeld((v) => v.folder),
+    photos: photos.length ? photos : kept.photos,
+  };
+  if (canonicalJson(joined) === canonicalJson(kept)) return { joined: kept, others };
+  return { joined: { ...joined, updatedAt: new Date(Date.parse(stampOf(kept)) + 1).toISOString() }, others };
 }
 
 /**

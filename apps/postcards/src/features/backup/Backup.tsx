@@ -5,6 +5,7 @@ import { useTrips } from "../../lib/store/useTrips";
 import { useStories } from "../../lib/store/useStories";
 import { getReferenceData } from "../../lib/reference/referenceData";
 import { replaceAllPortable } from "../../lib/db/visitsDb";
+import { usePortableLoaded } from "../../lib/store/portable";
 import { countPhrases, restoreFromJson as restoreJson } from "./restore";
 import { toMarkdown } from "./exportMarkdown";
 import { download, downloadBlob } from "../../lib/download";
@@ -123,6 +124,12 @@ export function BackupReminder({
 
 export function Backup() {
   const t = useT();
+  // Each export reads the stores (the .zip and .json all three, the .csv and
+  // .md the places), and import and erase replace or merge into all three, so
+  // each waits for their startup read (usePortableLoaded): an export before it
+  // would miss what is stored, and a .zip or .json, a full backup, would also
+  // reset the reminder clock.
+  const loaded = usePortableLoaded();
   const ref = useMemo(() => getReferenceData(), []);
   const visits = useVisits((s) => s.visits);
   const trips = useTrips((s) => s.trips);
@@ -134,14 +141,16 @@ export function Backup() {
   const [resetText, setResetText] = useState("");
   const RESET_WORD = "RESET";
   const hasData = visits.length > 0 || trips.length > 0 || stories.length > 0;
-  // Whether to nudge a backup right now (computed once on open, editable by the
-  // export/snooze actions).
-  const [reminderDue, setReminderDue] = useState(() => isBackupDue(hasData, Date.now()));
+  // Whether to nudge a backup right now: once the stores have loaded (`loaded`,
+  // so `hasData` counts what is stored), while a backup is due, until an
+  // export, a snooze or a full restore in this view hides it.
+  const [reminderHidden, setReminderHidden] = useState(false);
+  const reminderDue = loaded && !reminderHidden && isBackupDue(hasData, Date.now());
 
   async function exportJson() {
     try {
       await backUpNow(visits, trips, stories);
-      setReminderDue(false);
+      setReminderHidden(true);
     } catch {
       setMessage({ kind: "err", text: t("backup.msg.exportJsonErr") });
     }
@@ -154,7 +163,7 @@ export function Backup() {
       await deliverBlob(ARCHIVE_FILENAME, new Blob([bytes.slice()], { type: "application/zip" }), "application/zip");
       // A full archive (data + photos) is a real backup — reset the reminder clock.
       markBackedUp(Date.now());
-      setReminderDue(false);
+      setReminderHidden(true);
     } catch {
       setMessage({ kind: "err", text: t("backup.msg.exportZipErr") });
     }
@@ -190,7 +199,7 @@ export function Backup() {
     useStories.setState({ stories: [] });
     setResetOpen(false);
     setResetText("");
-    setReminderDue(false);
+    setReminderHidden(true);
     setMessage({ kind: "ok", text: t("backup.msg.erased") });
   }
 
@@ -228,6 +237,10 @@ export function Backup() {
     const outcome = await restoreJson(text, t);
     if (outcome.ok) {
       setMessage({ kind: "ok", text: t("backup.msg.restored", countPhrases(t, outcome)) });
+      // The user has just restored from a backup file they hold: no nudge to
+      // make one in this view. The clock is left as it is, so a later visit
+      // still nudges once a backup is due, as before the startup gate.
+      setReminderHidden(true);
     } else if (outcome.reason === "invalid") setMessage({ kind: "err", text: outcome.error });
     else if (outcome.reason === "save") setMessage({ kind: "err", text: t("backup.msg.saveErr") });
   }
@@ -265,7 +278,7 @@ export function Backup() {
       <DurabilityNote />
 
       {reminderDue && (
-        <BackupReminder onBackUp={() => void exportJson()} onLater={() => setReminderDue(false)} />
+        <BackupReminder onBackUp={() => void exportJson()} onLater={() => setReminderHidden(true)} />
       )}
 
       <p className="muted">{t("backup.intro")}</p>
@@ -274,7 +287,8 @@ export function Backup() {
         <button
           className="btn"
           type="button"
-          title={t("backup.export.all")}
+          title={loaded ? t("backup.export.all") : t("app.loading")}
+          disabled={!loaded}
           onClick={() => void exportArchive()}
         >
           {t("backup.export.all")}
@@ -282,7 +296,8 @@ export function Backup() {
         <button
           className="btn-ghost"
           type="button"
-          title={t("backup.export.data")}
+          title={loaded ? t("backup.export.data") : t("app.loading")}
+          disabled={!loaded}
           onClick={() => void exportJson()}
         >
           {t("backup.export.data")}
@@ -290,7 +305,8 @@ export function Backup() {
         <button
           className="btn-ghost"
           type="button"
-          title={t("backup.export.csv")}
+          title={loaded ? t("backup.export.csv") : t("app.loading")}
+          disabled={!loaded}
           onClick={() => void exportCsv()}
         >
           {t("backup.export.csv")}
@@ -298,7 +314,8 @@ export function Backup() {
         <button
           className="btn-ghost"
           type="button"
-          title={t("backup.export.md")}
+          title={loaded ? t("backup.export.md") : t("app.loading")}
+          disabled={!loaded}
           onClick={() => void exportMd()}
         >
           {t("backup.export.md")}
@@ -306,7 +323,8 @@ export function Backup() {
         <button
           className="btn-ghost"
           type="button"
-          title={t("backup.import")}
+          title={loaded ? t("backup.import") : t("app.loading")}
+          disabled={!loaded}
           onClick={() => fileInput.current?.click()}
         >
           {t("backup.import")}
@@ -389,8 +407,8 @@ export function Backup() {
                 <button
                   className="btn-danger"
                   type="button"
-                  title={t("backup.reset.erase")}
-                  disabled={resetText.trim().toUpperCase() !== RESET_WORD}
+                  title={loaded ? t("backup.reset.erase") : t("app.loading")}
+                  disabled={!loaded || resetText.trim().toUpperCase() !== RESET_WORD}
                   onClick={() => void resetAll()}
                 >
                   {t("backup.reset.erase")}
