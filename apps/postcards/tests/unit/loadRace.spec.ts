@@ -113,14 +113,14 @@ describe("two records of one place already on disk", () => {
     expect(writeLandedWhenShown).toBe(true);
   });
 
-  it("tombstone the record the join replaced, as of now, as an unmark does", async () => {
-    const before = new Date().toISOString();
+  it("tombstone the record the join replaced, within the sync's horizon but not as of now", async () => {
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
     await reload();
     const tombstones = await db.getAllTombstones();
     expect(tombstones.map(({ key, id }) => [key, id])).toEqual([[`visit:${visited.visitId}`, visited.visitId]]);
-    // Now, so later than the record's own 2020 stamp, which the sync's 90-day
-    // horizon would retire.
-    expect(tombstones[0]!.deletedAt >= before && tombstones[0]!.deletedAt > visited.updatedAt!).toBe(true);
+    // Later than the record's own 2020 stamp, which the sync's 90-day horizon would
+    // retire, and earlier than an edit another device made in the last weeks.
+    expect(tombstones[0]!.deletedAt > daysAgo(46) && tombstones[0]!.deletedAt < daysAgo(44)).toBe(true);
   });
 
   it("are unmarked by one tap, and stay so after a reload", async () => {

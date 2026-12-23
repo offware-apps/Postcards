@@ -72,6 +72,9 @@ export const SCHEMA_VERSION = 15;
 /** Most photos one place's gallery may hold (bounds the inline portable file). */
 export const MAX_PHOTOS_PER_VISIT = 48;
 
+/** Most characters (code points) one place's note may hold. */
+export const MAX_NOTE_LEN = 2000;
+
 /** Most photos one journal story may hold (bounds the inline portable file). */
 export const MAX_PHOTOS_PER_STORY = 24;
 
@@ -102,18 +105,37 @@ export function groupByPlace(visits: Visit[]): Map<string, [Visit, ...Visit[]]> 
 const stampOf = (v: Visit): string => v.updatedAt ?? v.addedAt;
 
 /**
+ * The notes of one place's records, given newest first, as one: a blank line
+ * between them, and a note whose text another one holds adds nothing, so joining
+ * again adds nothing either. The portable file refuses a note past MAX_NOTE_LEN,
+ * so the end, the oldest text, is cut there. Null when no record has a note.
+ */
+function joinNotes(notes: (string | null | undefined)[]): string | null {
+  let text = "";
+  for (const note of notes) {
+    if (!note || text.includes(note)) continue;
+    text = note.includes(text) ? note : `${text}\n\n${note}`;
+    if (text.length <= MAX_NOTE_LEN) continue;
+    const chars = Array.from(text);
+    if (chars.length > MAX_NOTE_LEN) return chars.slice(0, MAX_NOTE_LEN).join("").trimEnd();
+  }
+  return text || null;
+}
+
+/**
  * The records of one place as one (FR-015). The newest is kept (ties by visitId,
  * so every device picks the same one), with the others' photos added until the
- * gallery holds MAX_PHOTOS_PER_VISIT (the rest are dropped), a note or folder
- * from the newest record that has one, the earliest date any of them holds,
- * starred if any of them is, and visited if any of them is: a place you have
- * been to stays visited whichever record is newer. When the result differs from
- * the newest record in any field, the status included, it is stamped 1 ms past
- * it, so it wins over every device's copy of the records it joins, the newest's
- * included, while a later edit still wins over it. The stamp, like the rest of
- * the result, depends on the records alone, so two devices joining the same
- * records write the same result and converge. Returns the others too, newest
- * first: the records the join replaces.
+ * gallery holds MAX_PHOTOS_PER_VISIT (the rest are dropped), the notes that
+ * differ one after the other (joinNotes), a folder from the newest record that
+ * has one, the earliest date any of them holds, starred if any of them is, and
+ * visited if any of them is: a place you have been to stays visited whichever
+ * record is newer. When the result differs from the newest record in any field,
+ * the status included, it is stamped 1 ms past it, so it wins over every
+ * device's copy of the records it joins, the newest's included, while a later
+ * edit still wins over it. The stamp, like the rest of the result, depends on
+ * the records alone, so two devices joining the same records write the same
+ * result and converge. Returns the others too, newest first: the records the
+ * join replaces.
  */
 export function joinPlace(records: [Visit, ...Visit[]]): { joined: Visit; others: Visit[] } {
   const group = [...records].sort(
@@ -132,8 +154,6 @@ export function joinPlace(records: [Visit, ...Visit[]]): { joined: Visit; others
       }
     }
   }
-  const newestHeld = <T>(field: (v: Visit) => T): T =>
-    group.map(field).find((x) => x != null) ?? field(kept);
   const joined: Visit = {
     ...kept,
     status: group.some((v) => v.status === "visited") ? "visited" : kept.status,
@@ -141,8 +161,8 @@ export function joinPlace(records: [Visit, ...Visit[]]): { joined: Visit; others
     // The earliest date any of them holds, since a date says when you first
     // went; dates are YYYY-MM-DD, so they sort as text.
     date: group.map((v) => v.date).filter((d): d is string => !!d).sort()[0] ?? kept.date,
-    note: newestHeld((v) => v.note),
-    folder: newestHeld((v) => v.folder),
+    note: joinNotes(group.map((v) => v.note)) ?? kept.note,
+    folder: group.map((v) => v.folder).find((f) => f != null) ?? kept.folder,
     photos: photos.length ? photos : kept.photos,
   };
   if (canonicalJson(joined) === canonicalJson(kept)) return { joined: kept, others };
@@ -233,4 +253,26 @@ export function editedDate(
 export function stampDeletion(r: { updatedAt?: string; addedAt: string } | undefined): string {
   const own = r ? Date.parse(r.updatedAt ?? r.addedAt) + 1 : NaN;
   return new Date(own > Date.now() ? own : Date.now()).toISOString();
+}
+
+/** Tombstones older than this many days may be retired at a sync (FR-011). */
+export const DEFAULT_GC_HORIZON_DAYS = 90;
+
+/**
+ * The stamp of the tombstone of a record a join replaced (joinPlace): the
+ * record's own, so its copies are deleted wherever they are held, while an edit
+ * made to it since on a device yet to sync wins and is joined in its turn. An own
+ * stamp older than half the horizon is raised to that, since the sync would
+ * retire it before other devices see it: every one has at least half the horizon
+ * to sync in, and an edit older than that is lost. Compared as text, as the merge
+ * compares stamps.
+ */
+export function stampReplaced(
+  r: { updatedAt?: string; addedAt: string },
+  now = new Date(),
+  horizonDays = DEFAULT_GC_HORIZON_DAYS,
+): string {
+  const own = r.updatedAt ?? r.addedAt;
+  const floor = new Date(now.getTime() - (horizonDays / 2) * 24 * 60 * 60 * 1000).toISOString();
+  return own > floor ? own : floor;
 }

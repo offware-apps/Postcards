@@ -14,7 +14,7 @@
 
 import { canonicalJson, gcTombstones, mergeById, type SyncSnapshot } from "./merge";
 import type { Story, Trip, Visit } from "../schema/models";
-import { groupByPlace, joinPlace, stampDeletion } from "../schema/helpers";
+import { DEFAULT_GC_HORIZON_DAYS, groupByPlace, joinPlace, stampReplaced } from "../schema/helpers";
 import { GitHubTarget, GitPushConflictError } from "../publish/gitTarget";
 
 /** The three synced collections, each as a records+tombstones snapshot. */
@@ -133,21 +133,22 @@ export interface SyncPorts {
 
 const DEFAULT_MESSAGE = "Sync Postcards via device sync";
 const DEFAULT_MAX_RETRIES = 3;
-const DEFAULT_GC_HORIZON_DAYS = 90;
 
 const ts = <R extends { updatedAt?: string; addedAt: string }>(r: R): string => r.updatedAt ?? r.addedAt;
 
 /**
  * One visit per place (FR-015), across devices too: two devices that marked the
  * same place before syncing hold two visitIds for it, which a merge by id keeps
- * both of. Join them into the newest (joinPlace), and tombstone the others as an
- * unmark does (stampDeletion), so they stay deleted wherever they are still
- * held: a tombstone as of a replaced record's own stamp, older than the horizon,
- * would be retired by this same run (gcAll) and let another device's copy back.
- * An edit made elsewhere to a replaced record, not yet synced, loses to it; the
- * join already holds that record as this device had it.
+ * both of. Join them into the newest (joinPlace), and tombstone the others as of
+ * their own stamp (`stampOfReplaced`, see stampReplaced), so they stay deleted
+ * wherever they are still held as they were. One edited elsewhere since, not yet
+ * synced, wins over its tombstone, and that device's sync joins it in here, or
+ * brings the place back where it was unmarked meanwhile.
  */
-function onePerPlace(snap: SyncSnapshot<Visit>): SyncSnapshot<Visit> {
+function onePerPlace(
+  snap: SyncSnapshot<Visit>,
+  stampOfReplaced: (v: Visit) => string,
+): SyncSnapshot<Visit> {
   const byPlace = groupByPlace(snap.records);
   if (byPlace.size === snap.records.length) return snap;
   const records: Visit[] = [];
@@ -155,7 +156,7 @@ function onePerPlace(snap: SyncSnapshot<Visit>): SyncSnapshot<Visit> {
   for (const group of byPlace.values()) {
     const { joined, others } = joinPlace(group);
     records.push(joined);
-    for (const v of others) tombstones.push({ id: v.visitId, deletedAt: stampDeletion(v) });
+    for (const v of others) tombstones.push({ id: v.visitId, deletedAt: stampOfReplaced(v) });
   }
   records.sort((x, y) => x.visitId.localeCompare(y.visitId));
   tombstones.sort((x, y) => x.id.localeCompare(y.id));
@@ -163,9 +164,13 @@ function onePerPlace(snap: SyncSnapshot<Visit>): SyncSnapshot<Visit> {
 }
 
 /** Merge every collection newest-wins, honouring tombstones (reuses ./merge). */
-function mergeAll(local: StoreSnapshots, remote: StoreSnapshots): StoreSnapshots {
+function mergeAll(
+  local: StoreSnapshots,
+  remote: StoreSnapshots,
+  stampOfReplaced: (v: Visit) => string,
+): StoreSnapshots {
   return {
-    visits: onePerPlace(mergeById(local.visits, remote.visits, (v) => v.visitId, ts)),
+    visits: onePerPlace(mergeById(local.visits, remote.visits, (v) => v.visitId, ts), stampOfReplaced),
     trips: mergeById(local.trips, remote.trips, (t) => t.tripId, ts),
     stories: mergeById(local.stories, remote.stories, (s) => s.storyId, ts),
   };
@@ -249,7 +254,7 @@ export async function syncOnce(ports: SyncPorts): Promise<SyncResult> {
     // A malformed/hostile pulled file throws here (parse validates+sanitizes) and
     // aborts the run before any local write — local data is never corrupted.
     const remoteSnap = pulled.content == null ? emptySnapshots() : parse(pulled.content);
-    merged = gcAll(mergeAll(local, remoteSnap), horizonIso);
+    merged = gcAll(mergeAll(local, remoteSnap, (v) => stampReplaced(v, now, gcDays)), horizonIso);
 
     // SAFETY GUARD (checked before BOTH the push and the "nothing to push" break,
     // since persist runs either way): if this merge would wipe a large share of

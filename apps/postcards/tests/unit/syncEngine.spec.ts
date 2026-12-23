@@ -5,7 +5,7 @@ import * as db from "../../src/lib/db/visitsDb";
 import { useVisits } from "../../src/lib/store/useVisits";
 import { importFile } from "../../src/features/backup/importJson";
 import { serializeFile } from "../../src/features/backup/exportJson";
-import { backfillUpdatedAt } from "../../src/lib/schema/helpers";
+import { backfillUpdatedAt, joinPlace } from "../../src/lib/schema/helpers";
 import type { SyncTombstone, Visit } from "../../src/lib/schema/models";
 import {
   syncOnce,
@@ -350,7 +350,7 @@ describe("the same place marked on two devices", () => {
     expect(a.persisted.visits.records).toHaveLength(1);
     const kept = a.persisted.visits.records[0]!;
     expect(kept.visitId).toBe("a");
-    expect(kept.note).toBe("from A");
+    expect(kept.note).toBe("from A\n\nfrom B");
     expect(kept.photos!.map((p) => p.caption)).toEqual(["a", "b"]);
     expect(a.persisted.visits.tombstones.map((t) => t.id)).toEqual(["b"]);
 
@@ -408,6 +408,63 @@ describe("the same place marked on two devices", () => {
     expect(joined.persisted.visits.records.map((v) => [v.visitId, v.updatedAt, v.favorite])).toEqual([
       ["bare", "2026-02-03T00:00:00.001Z", true],
     ]);
+  });
+
+  // The phone's record is replaced by the laptop's in the laptop's sync, while
+  // the phone holds an edit of it that it has yet to sync.
+  it.each([
+    ["days ago", "2026-03-01T00:00:00.000Z", "2026-03-02T00:00:00.000Z"],
+    ["before the horizon", "2025-01-01T00:00:00.000Z", "2025-01-02T00:00:00.000Z"],
+  ])("keeps a note and photo added since to the record the join replaced, marked %s", async (_, first, second) => {
+    const remote = new MemoryRemote();
+    const bare = (id: string, at: string): Visit => ({ ...visit(id, at), place: paris(id, at, PNG, null).place });
+    const phone1 = await sync(visits(bare("phone", first)), remote);
+    const edited = { ...phone1.persisted.visits.records[0]!, note: "typed on the phone", photos: [{ src: PNG, caption: null }], updatedAt: "2026-03-10T00:00:00.000Z" };
+    let phone: StoreSnapshots = { ...phone1.persisted, visits: { ...phone1.persisted.visits, records: [edited] } };
+    let laptop = (await sync(visits(bare("laptop", second)), remote)).persisted;
+    expect(laptop.visits.records.map((v) => v.visitId)).toEqual(["laptop"]);
+
+    phone = (await sync(phone, remote)).persisted;
+    for (let i = 0; i < 2; i++) {
+      laptop = (await sync(laptop, remote)).persisted;
+      phone = (await sync(phone, remote)).persisted;
+    }
+    expect(phone.visits.records.map((v) => [v.note, v.photos?.length])).toEqual([["typed on the phone", 1]]);
+    expect(laptop.visits).toEqual(phone.visits);
+    // Settled: one more sync of each pushes nothing.
+    const pushes = remote.pushes;
+    await sync(laptop, remote);
+    await sync(phone, remote);
+    expect(remote.pushes).toBe(pushes);
+  });
+});
+
+describe("the notes of two records of one place", () => {
+  const record = (id: string, note: string | null, day: number) => visit(id, `2026-02-0${day}T00:00:00.000Z`, note);
+  const joinedNote = (...records: [Visit, ...Visit[]]) => joinPlace(records).joined.note;
+
+  it("are both kept, newest first, whichever record comes first", () => {
+    const older = record("older", "Honeymoon", 1);
+    const newer = record("newer", "Work trip", 2);
+    expect(joinedNote(older, newer)).toBe("Work trip\n\nHoneymoon");
+    expect(joinPlace([newer, older])).toEqual(joinPlace([older, newer]));
+  });
+
+  it("are not repeated when one holds the other, so joining again changes nothing", () => {
+    const older = record("older", "Honeymoon", 1);
+    const { joined } = joinPlace([record("newer", "Work trip", 2), older]);
+    expect(joinPlace([joined, older]).joined).toBe(joined);
+    // The older record edited since, a photo added say, is the newest of the pair.
+    expect(joinedNote(joined, record("older", "Honeymoon", 3))).toBe("Work trip\n\nHoneymoon");
+  });
+
+  it("are cut at the 2000 characters a note holds, the newest whole, and still export", () => {
+    const older = record("older", "🏖".repeat(1500), 1);
+    const newer = record("newer", "n".repeat(1500), 2);
+    const { joined } = joinPlace([newer, older]);
+    expect(joined.note).toBe("n".repeat(1500) + "\n\n" + "🏖".repeat(498));
+    expect(parse(serializeFile([joined])).visits.records[0]!.note).toBe(joined.note);
+    expect(joinPlace([joined, older]).joined).toBe(joined);
   });
 });
 

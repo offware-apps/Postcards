@@ -1,7 +1,7 @@
 import { openDB, type IDBPDatabase } from "idb";
 import { translate } from "../i18n/core";
 import type { Story, Trip, Visit } from "../schema/models";
-import { stampDeletion } from "../schema/helpers";
+import { stampReplaced } from "../schema/helpers";
 import { mergeById, type SyncSnapshot } from "../sync/merge";
 import { useSettings } from "../store/useSettings";
 import { useToast } from "../store/useToast";
@@ -306,12 +306,11 @@ export async function putVisits(visits: Visit[]): Promise<void> {
 /**
  * Write the records a join of one place's records made (`joined`), and delete
  * the records it replaced (`replaced`), tombstoning each, in one transaction,
- * so a failure leaves all as they were. Each tombstone is stamped as an unmark
- * stamps one (stampDeletion), as a sync's join does (onePerPlace): one as of the
- * replaced record's own stamp, older than the sync's horizon, would be retired
- * by the next sync before it is pushed. The replaced records' photo blobs stay,
- * since a joined record may hold the same photos; the next read's orphan sweep
- * (gcOrphanPhotos) deletes those nothing references.
+ * so a failure leaves all as they were. Each tombstone is stamped as a sync's
+ * join stamps one (stampReplaced), so an edit another device made to a replaced
+ * record outlives it. The replaced records' photo blobs stay, since a joined
+ * record may hold the same photos; the next read's orphan sweep (gcOrphanPhotos)
+ * deletes those nothing references.
  */
 export async function replaceJoinedVisits(joined: Visit[], replaced: Visit[]): Promise<void> {
   if (!hasIndexedDB()) return;
@@ -326,7 +325,7 @@ export async function replaceJoinedVisits(joined: Visit[], replaced: Visit[]): P
         key: tombstoneKey("visit", v.visitId),
         kind: "visit",
         id: v.visitId,
-        deletedAt: stampDeletion(v),
+        deletedAt: stampReplaced(v),
       };
       await tx.objectStore(TOMBSTONES).put(tombstone);
     }
