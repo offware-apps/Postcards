@@ -4,6 +4,7 @@ import type { PlaceRef, TravelMode, Trip } from "../schema/models";
 import * as db from "../db/tripsDb";
 import * as visitsDb from "../db/visitsDb";
 import { uuid } from "./uuid";
+import { revertRecords, writeOrRevert, type RecordChange } from "./writeOrRevert";
 
 /** Now, as the ISO stamp written to `updatedAt` on every mutating path (spec 013). */
 
@@ -11,6 +12,9 @@ interface TripsState {
   trips: Trip[];
   loaded: boolean;
   load: () => Promise<void>;
+  // Each write below resolves to false, an add to null, when the device refused
+  // it: writeOrRevert has then put the list back and shown why. A call with
+  // nothing to write resolves to true.
   addTrip: (input: {
     from: PlaceRef;
     to: PlaceRef;
@@ -26,7 +30,7 @@ interface TripsState {
     note?: string | null;
     /** Optional folder label (e.g. "Japan 2024"); omitted when empty. */
     name?: string | null;
-  }) => Promise<Trip>;
+  }) => Promise<Trip | null>;
   updateTrip: (
     tripId: string,
     changes: Partial<
@@ -35,10 +39,10 @@ interface TripsState {
         "from" | "to" | "stops" | "mode" | "legModes" | "stopDates" | "date" | "carrier" | "note" | "name"
       >
     >,
-  ) => Promise<void>;
-  removeTrip: (tripId: string) => Promise<void>;
+  ) => Promise<boolean>;
+  removeTrip: (tripId: string) => Promise<boolean>;
   /** Put ONE trip back (the undo of a delete or an edit): upsert by tripId. */
-  restoreTrip: (trip: Trip) => Promise<void>;
+  restoreTrip: (trip: Trip) => Promise<boolean>;
 }
 
 export const useTrips = create<TripsState>((set, get) => ({
@@ -86,12 +90,12 @@ export const useTrips = create<TripsState>((set, get) => ({
       updatedAt: at,
     };
     set({ trips: [...get().trips, trip] });
-    await db.putTrip(trip);
-    return trip;
+    const saved = await writeOrRevertTrips(() => db.putTrip(trip), [{ after: trip }]);
+    return saved ? trip : null;
   },
   async updateTrip(tripId, changes) {
     const existing = get().trips.find((t) => t.tripId === tripId);
-    if (!existing) return;
+    if (!existing) return true;
     const updated: Trip = { ...existing, ...changes, updatedAt: stampNow() };
     // Normalize an edited folder label: trim it, and drop the key entirely when
     // cleared so we never persist an empty `name` (the schema forbids it).
@@ -107,27 +111,55 @@ export const useTrips = create<TripsState>((set, get) => ({
     // the trip byte-identical to one that never had them.
     if ("stopDates" in changes && !changes.stopDates?.some((d) => d)) delete updated.stopDates;
     set({ trips: get().trips.map((t) => (t.tripId === tripId ? updated : t)) });
-    await db.putTrip(updated);
+    return writeOrRevertTrips(() => db.putTrip(updated), [{ before: existing, after: updated }]);
   },
   async removeTrip(tripId) {
     const gone = get().trips.find((t) => t.tripId === tripId);
     set({ trips: get().trips.filter((t) => t.tripId !== tripId) });
-    await db.deleteTrip(tripId);
-    // Tombstone the deletion so it propagates on sync (spec 013, FR-009).
-    await visitsDb.putTombstone("trip", tripId, stampDeletion(gone));
+    const deleted = await writeOrRevertTrips(() => db.deleteTrip(tripId), [{ before: gone }]);
+    if (!deleted) return false;
+    // Tombstone the deletion so it propagates on sync (spec 013, FR-009). The
+    // trip is off the disk by now, so the removal holds until the next sync,
+    // which finds no tombstone and takes the trip back from the synced copy,
+    // which still holds it. A refused tombstone shows no toast, which would replace the
+    // screen's Removed toast and its Undo.
+    await visitsDb.putTombstone("trip", tripId, stampDeletion(gone)).catch(() => {});
+    return true;
   },
   async restoreTrip(trip) {
     // Bump `updatedAt` so the restored trip wins on the next merge, over its own
     // tombstone or over the undone edit a sync already pushed, and clear that
     // tombstone so the restore is clean (mirrors useVisits.restoreVisit).
     const restored: Trip = { ...trip, updatedAt: stampNow() };
-    const exists = get().trips.some((t) => t.tripId === restored.tripId);
+    const previous = get().trips.find((t) => t.tripId === restored.tripId);
     set({
-      trips: exists
+      trips: previous
         ? get().trips.map((t) => (t.tripId === restored.tripId ? restored : t))
         : [...get().trips, restored],
     });
-    await db.putTrip(restored);
-    await visitsDb.deleteTombstone("trip", restored.tripId);
+    const put = await writeOrRevertTrips(
+      () => db.putTrip(restored),
+      [{ before: previous, after: restored }],
+    );
+    if (!put) return false;
+    // The trip is on the disk by now, newer than its tombstone, so a failed
+    // tombstone delete puts nothing back; the toast still shows.
+    return writeOrRevert(
+      () => visitsDb.deleteTombstone("trip", restored.tripId),
+      () => {},
+    );
   },
 }));
+
+/** Run a trips write; if it fails, put back the trips `changes` names as they
+ *  were before the change (see writeOrRevert). */
+function writeOrRevertTrips(
+  write: () => Promise<unknown>,
+  changes: RecordChange<Trip>[],
+): Promise<boolean> {
+  return writeOrRevert(write, () =>
+    useTrips.setState({
+      trips: revertRecords(useTrips.getState().trips, (t) => t.tripId, changes),
+    }),
+  );
+}

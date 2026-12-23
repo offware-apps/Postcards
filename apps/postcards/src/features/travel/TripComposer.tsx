@@ -137,11 +137,12 @@ export function TripComposer({ tripId, onClose }: { tripId: string | null; onClo
     const mode = legModes[0] ?? existing?.mode ?? "flight";
     const mixed = legModes.some((m) => m !== mode);
     const legModesToSave = mixed ? legModes : undefined;
-    if (tripId && existing) {
-      await updateTrip(tripId, { from, to, stops, mode, legModes: legModesToSave, stopDates: stopDatesToSave, date: dateToSave, name: name.trim() });
-    } else {
-      await addTrip({ from, to, stops, mode, legModes: legModesToSave, stopDates: stopDatesToSave, date: dateToSave, name: name.trim() || null });
-    }
+    const saved =
+      tripId && existing
+        ? await updateTrip(tripId, { from, to, stops, mode, legModes: legModesToSave, stopDates: stopDatesToSave, date: dateToSave, name: name.trim() })
+        : (await addTrip({ from, to, stops, mode, legModes: legModesToSave, stopDates: stopDatesToSave, date: dateToSave, name: name.trim() || null })) !== null;
+    // A refused save keeps the composer open with what was typed; the store has said why.
+    if (!saved) return;
     onClose();
   }
 

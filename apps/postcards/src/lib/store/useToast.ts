@@ -5,7 +5,7 @@ import { create } from "zustand";
 export interface Toast {
   id: number;
   message: string;
-  undo?: () => void | Promise<void>;
+  undo?: () => void | Promise<unknown>;
 }
 
 interface ToastState {

@@ -16,6 +16,31 @@ export function clearDatabases(): void {
   for (const stores of databases.values()) for (const rows of stores.values()) rows.clear();
 }
 
+const restorers: (() => void)[] = [];
+
+/** Make writes to this object store of the "postcards" database throw
+ *  QuotaExceededError, as a device with full storage does: every write, or only
+ *  the first `times` of them. `restoreWrites()` undoes it. */
+export function refuseWrites(objectStore: string, times = Infinity): void {
+  const rows = databases.get("postcards")!.get(objectStore)!;
+  const { set, delete: del } = rows;
+  const quota = () => {
+    throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+  };
+  let left = times;
+  rows.set = (k, v) => (left-- > 0 ? quota() : set.call(rows, k, v));
+  rows.delete = (k) => (left-- > 0 ? quota() : del.call(rows, k));
+  restorers.push(() => {
+    rows.set = set;
+    rows.delete = del;
+  });
+}
+
+/** Let every object store `refuseWrites` refused take writes again. */
+export function restoreWrites(): void {
+  while (restorers.length) restorers.pop()!();
+}
+
 const KEY_PATH: Record<string, string> = {
   visits: "visitId",
   trips: "tripId",

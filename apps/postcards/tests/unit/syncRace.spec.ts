@@ -46,7 +46,7 @@ describe("edits made while a sync is in flight", () => {
   });
 
   it("a place deleted during the pull stays deleted, with its tombstone", async () => {
-    const fr = await useVisits.getState().addVisit({ place: place("FR") });
+    const fr = (await useVisits.getState().addVisit({ place: place("FR") }))!;
     hooks.duringPull = async () => {
       await useVisits.getState().removeVisit(fr.visitId);
     };
@@ -57,7 +57,7 @@ describe("edits made while a sync is in flight", () => {
   });
 
   it("an edit made during the pull is kept", async () => {
-    const trip = await useTrips.getState().addTrip({ from: place("FR"), to: place("JP") });
+    const trip = (await useTrips.getState().addTrip({ from: place("FR"), to: place("JP") }))!;
     hooks.duringPull = async () => {
       await new Promise((r) => setTimeout(r, 2)); // a later updatedAt
       await useTrips.getState().updateTrip(trip.tripId, { note: "window seat" });

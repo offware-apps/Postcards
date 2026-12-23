@@ -125,7 +125,8 @@ export function PhotoGallery({
       for (const file of files) {
         added.push({ src: await fileToPostcard(file), caption: null });
       }
-      await addPhotos(visitId, added);
+      // Refused: the store's toast says why, and there is no new photo to show.
+      if (!(await addPhotos(visitId, added))) return;
       setIndex(count + files.length - 1); // jump to the newest
       setOpen(true);
       if (picked.length > room) showToast(t("photo.toast.addedRoom", { count: room }));
@@ -286,7 +287,8 @@ export function PhotoGallery({
                   // so the toast can undo what would otherwise be an
                   // unrecoverable tap (one record back, not a full-table rewrite).
                   const prev = useVisits.getState().visits.find((v) => v.visitId === visitId);
-                  await removePhoto(visitId, safeIndex);
+                  // Refused: the photo is back, and the store's toast says why.
+                  if (!(await removePhoto(visitId, safeIndex))) return;
                   if (count <= 1) setOpen(false);
                   if (prev) showToast(t("photo.toast.removed"), () => restoreVisit(prev));
                 }}
