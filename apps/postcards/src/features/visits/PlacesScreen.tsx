@@ -25,7 +25,6 @@ import { ScopeToggle } from "../../ui/ScopeToggle";
 import { PhotoGallery } from "./PhotoGallery";
 import { StateToggles } from "./StateToggles";
 import { PassportScreen } from "../passport/PassportScreen";
-import { ExperiencesScreen } from "../experiences/ExperiencesScreen";
 import { PhotoWall } from "./PhotoWall";
 import { ListPager } from "../../ui/ListPager";
 import { MoreButton } from "../../ui/MoreButton";
@@ -39,7 +38,7 @@ import {
 } from "../../lib/store/useFilters";
 import { placeMatches, sortPlaces, activeChips } from "../filter/applyFilters";
 import { FilterPanel } from "../../ui/FilterPanel";
-import { FilterSummary } from "../../ui/FilterSummary";
+import { FilterChip, FilterSummary } from "../../ui/FilterSummary";
 import { useT, type TFunction } from "../../lib/i18n";
 import { useTrips } from "../../lib/store/useTrips";
 import { useStories } from "../../lib/store/useStories";
@@ -48,12 +47,13 @@ import { BackupReminder, backUpNow } from "../backup/Backup";
 
 // The Places screen is ONE unified explore-&-track surface (spec 018): two
 // independent single-select axes drive it — a KIND (what you're looking at) and a
-// STATUS/scope (which of them) — plus a separate COLLECTIONS cluster (Moments /
-// Photos / Passport) for the cross-cutting views that are not a place kind. No
-// concept lives in two controls: each place kind appears only on the kind axis.
+// STATUS/scope (which of them), both picked in the Filter panel and shown as
+// removable chips above the list — plus a separate COLLECTIONS cluster (Photos /
+// Passport) for the cross-cutting views that are not a place kind. No concept
+// lives in two controls: each place kind appears only on the kind axis.
 type Kind = "all" | "cities" | "monuments" | "airports" | "stations" | "countries";
 type Status = "all" | "visited" | "wishlist" | "favorites" | "notVisited";
-type Collection = "moments" | "photos" | "passport";
+type Collection = "photos" | "passport";
 
 // Places owns status via its axis, and mode is the map's; neither is a filter here.
 const LIST_EXCLUDE: (keyof FilterState)[] = ["status", "mode"];
@@ -93,7 +93,7 @@ function loadStatus(): Status {
 function loadCollection(): Collection | null {
   try {
     const v = localStorage.getItem(COLLECTION_KEY);
-    return v === "moments" || v === "photos" || v === "passport" ? v : null;
+    return v === "photos" || v === "passport" ? v : null;
   } catch {
     return null;
   }
@@ -106,7 +106,7 @@ function save(key: string, value: string): void {
   }
 }
 
-// A view request from elsewhere (the map's counter strip, the "f"/"x" shortcuts)
+// A view request from elsewhere (the map's counter strip, the "f" shortcut)
 // still speaks the old PlacesView vocabulary — map each onto the new axes so the
 // callers keep working unchanged.
 function mapRequest(view: PlacesView): { kind?: Kind; status?: Status; collection: Collection | null } {
@@ -132,8 +132,6 @@ function mapRequest(view: PlacesView): { kind?: Kind; status?: Status; collectio
     case "stations":
       // The stations you've actually passed through, not the whole world of them.
       return { kind: "stations", status: "visited", collection: null };
-    case "moments":
-      return { collection: "moments" };
     case "passport":
       return { collection: "passport" };
   }
@@ -480,8 +478,6 @@ function NoMatch({ q, onClear }: { q: string; onClear: () => void }) {
   );
 }
 
-/** Browse and track every place kind — one kind axis × one status axis, plus the
- *  cross-cutting Moments / Photos / Passport collections. */
 /** The backup nudge used to live only 2,000 px down Settings, where nobody
  *  scrolls: once a backup is due (lib/backupReminder) it heads Places too. */
 function PlacesBackupReminder() {
@@ -505,6 +501,8 @@ function PlacesBackupReminder() {
   );
 }
 
+/** Browse and track every place kind — one kind axis × one status axis, plus the
+ *  cross-cutting Photos / Passport collections. */
 export function PlacesScreen() {
   const t = useT();
   const ref = useMemo(() => getReferenceData(), []);
@@ -551,14 +549,28 @@ export function PlacesScreen() {
     save(COLLECTION_KEY, "");
     setShown(100);
   }, []);
-  const selectCollection = useCallback((c: Collection) => {
-    setCollection(c);
-    save(COLLECTION_KEY, c);
-    setFilter("");
+  // Clear all, in the Filter panel or beside the chips, sets both axes back to All too.
+  const clearAxes = useCallback(() => {
+    setKind("all");
+    save(KIND_KEY, "all");
+    setStatus("all");
+    save(STATUS_KEY, "all");
     setShown(100);
   }, []);
+  // A second tap on the open collection's button closes it: with the kind row
+  // in the Filter panel, that button is the on-screen way back to the list.
+  const selectCollection = useCallback(
+    (c: Collection) => {
+      const next = collection === c ? null : c;
+      setCollection(next);
+      save(COLLECTION_KEY, next ?? "");
+      setFilter("");
+      setShown(100);
+    },
+    [collection],
+  );
 
-  // Another screen (the map's counter strip, the passport/moments shortcuts) asked
+  // Another screen (the map's counter strip, the passport shortcut) asked
   // for a specific view — translate it onto the two axes / a collection.
   const request = useUi((s) => s.placesViewRequest);
   useEffect(() => {
@@ -581,7 +593,7 @@ export function PlacesScreen() {
     useUi.setState({ placesViewRequest: null });
   }, [request?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Escape/Back steps out of a collection (Moments/Photos/Passport are little
+  // Escape/Back steps out of a collection (Photos/Passport are little
   // screens of their own) back to the browse, before leaving the tab.
   useEffect(() => {
     return registerEscape(() => {
@@ -780,7 +792,13 @@ export function PlacesScreen() {
       t,
     ],
   );
-  const placesFilterActive = placesFilterChips.length > 0;
+  // The countries checklist ignores every filter: its panel shows the axes alone,
+  // no filter chip shows, and the Filter button counts only the axes away from All.
+  const ignoresFilters = kind === "countries";
+  const activeCount =
+    (ignoresFilters ? 0 : placesFilterChips.length) +
+    (kind !== "all" ? 1 : 0) +
+    (status !== "all" ? 1 : 0);
 
   // ── Countries (kind = Countries): the whole-world checklist, all shown at once. ─
   // A country counts as visited if EITHER an explicit country record exists OR a
@@ -830,13 +848,11 @@ export function PlacesScreen() {
   // The single header title names the current view. Collections show their own
   // name here; the browse shares the "Places" section title.
   const title =
-    collection === "moments"
-      ? t("moments.title")
-      : collection === "passport"
-        ? t("passport.title")
-        : collection === "photos"
-          ? t("places.collection.photos")
-          : t("places.title");
+    collection === "passport"
+      ? t("passport.title")
+      : collection === "photos"
+        ? t("places.collection.photos")
+        : t("places.title");
 
   // The search box (and its filter row) belong to the browse; countries has its
   // own inline search, collections have none, and an empty personal list / the
@@ -869,14 +885,14 @@ export function PlacesScreen() {
     <section aria-label={t("places.aria")}>
       <div className="section-head">
         <h2>{title}</h2>
-        {/* Moments / Photos / Passport: cross-cutting collections, not a place kind
+        {/* Photos / Passport: cross-cutting collections, not a place kind
             — a separate (unfilled) cluster so they don't blend into the axes. */}
         <div
           className="segmented wrap places-collections"
           role="group"
           aria-label={t("places.collectionsAria")}
         >
-          {(["moments", "photos", "passport"] as const).map((c) => (
+          {(["photos", "passport"] as const).map((c) => (
             <button
               key={c}
               type="button"
@@ -885,7 +901,7 @@ export function PlacesScreen() {
               title={t(`places.collection.${c}` as const)}
               onClick={() => selectCollection(c)}
             >
-              <span aria-hidden>{c === "moments" ? "✨" : c === "photos" ? "📷" : "🛂"}</span>{" "}
+              <span aria-hidden>{c === "photos" ? "📷" : "🛂"}</span>{" "}
               {t(`places.collection.${c}` as const)}
             </button>
           ))}
@@ -893,49 +909,6 @@ export function PlacesScreen() {
       </div>
 
       <PlacesBackupReminder />
-
-      {/* The two independent axes. Each place kind appears in exactly ONE control
-          (the kind axis) — no kind duplicated in a status/collection row (US1). */}
-      <div className="places-axes">
-        <div className="places-axis">
-          <span className="places-axis-label muted small" aria-hidden>
-            {t("places.kindLabel")}
-          </span>
-          <div className="segmented wrap" role="group" aria-label={t("places.kindAria")}>
-            {KINDS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={!collection && kind === k}
-                className={!collection && kind === k ? "seg-on" : ""}
-                title={kindLabel(k)}
-                onClick={() => selectKind(k)}
-              >
-                {kindLabel(k)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="places-axis">
-          <span className="places-axis-label muted small" aria-hidden>
-            {t("places.statusLabel")}
-          </span>
-          <div className="segmented wrap" role="group" aria-label={t("places.statusAria")}>
-            {STATUSES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={!collection && status === s}
-                className={!collection && status === s ? "seg-on" : ""}
-                title={t(`places.status.${s}` as const)}
-                onClick={() => selectStatus(s)}
-              >
-                {t(`places.status.${s}` as const)}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
 
       {showSearch && (
         <div className="search">
@@ -962,27 +935,35 @@ export function PlacesScreen() {
         </div>
       )}
 
-      {/* The ONE Filter (spec 016 US3): the same panel the map uses, minus status
-          (the status axis owns it) and mode (map-only). Shown for the browse and
-          the personal list — not countries (its own controls) or a collection. */}
-      {!collection && kind !== "countries" && (
+      {/* The ONE Filter (spec 016 US3): the same panel the map uses, which here
+          also holds the kind and status axes; mode stays the map's. An axis away
+          from All shows as a removable chip beside it, like any active filter.
+          Shown for the browse, the personal list and countries — not a collection. */}
+      {!collection && (
         <div className="places-filter-row">
           <button
             type="button"
-            className={"chip filter-open-chip" + (placesFilterActive ? " chip-on" : "")}
+            className={"chip filter-open-chip" + (activeCount > 0 ? " chip-on" : "")}
             aria-haspopup="dialog"
             aria-expanded={filterOpen}
             title={t("filter.open")}
             aria-label={
-              placesFilterActive
-                ? `${t("filter.open")} · ${t("filter.activeAria", { count: placesFilterChips.length })}`
+              activeCount > 0
+                ? `${t("filter.open")} · ${t("filter.activeAria", { count: activeCount })}`
                 : t("filter.open")
             }
             onClick={() => setFilterOpen(true)}
           >
             ⚙ {t("filter.open")}
-            {placesFilterActive ? ` · ${placesFilterChips.length}` : ""}
+            {activeCount > 0 ? ` · ${activeCount}` : ""}
           </button>
+          {kind !== "all" && <FilterChip label={kindLabel(kind)} onClear={() => selectKind("all")} />}
+          {status !== "all" && (
+            <FilterChip
+              label={t(`places.status.${status}` as const)}
+              onClear={() => selectStatus("all")}
+            />
+          )}
           {/* Group-by lives on the SAME line as Filter (kind=All only) so the two
               controls read as one toolbar, not two stacked rows. */}
           {kind === "all" && personalShown.length > 0 && (
@@ -1023,7 +1004,7 @@ export function PlacesScreen() {
               ))}
             </div>
           )}
-          <FilterSummary exclude={summaryExclude} />
+          {!ignoresFilters && <FilterSummary exclude={summaryExclude} onClearAll={clearAxes} />}
         </div>
       )}
 
@@ -1226,8 +1207,6 @@ export function PlacesScreen() {
         </>
       )}
 
-      {collection === "moments" && <ExperiencesScreen embedded />}
-
       {collection === "photos" && <PhotoWall />}
 
       {collection === "passport" && <PassportScreen embedded />}
@@ -1241,6 +1220,46 @@ export function PlacesScreen() {
         showGrowth
         continents={continentOptions}
         hidden={isBrowseKind ? BROWSE_IGNORED : undefined}
+        axesOnly={ignoresFilters}
+        onClearAll={clearAxes}
+        axes={
+          <>
+            <div className="filter-section">
+              <span className="filter-section-title">{t("places.kindLabel")}</span>
+              <div className="segmented wrap" role="group" aria-label={t("places.kindAria")}>
+                {KINDS.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={kind === k}
+                    className={kind === k ? "seg-on" : ""}
+                    title={kindLabel(k)}
+                    onClick={() => selectKind(k)}
+                  >
+                    {kindLabel(k)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="filter-section">
+              <span className="filter-section-title">{t("places.statusLabel")}</span>
+              <div className="segmented wrap" role="group" aria-label={t("places.statusAria")}>
+                {STATUSES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={status === s}
+                    className={status === s ? "seg-on" : ""}
+                    title={t(`places.status.${s}` as const)}
+                    onClick={() => selectStatus(s)}
+                  >
+                    {t(`places.status.${s}` as const)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        }
       />
     </section>
   );

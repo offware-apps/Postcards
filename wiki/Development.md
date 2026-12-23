@@ -119,7 +119,7 @@ Import/sanitization paths MUST have security-focused tests."*
   `backup.spec.ts` / `exportCsv.spec.ts` (portable file round-trips), `bcbp.spec.ts`
   (boarding-pass parsing), `encrypt.spec.ts` / `publishBundle.spec.ts` (publish),
   `syncEngine.spec.ts` / `syncMerge.spec.ts` / `syncTimestamps.spec.ts` (device sync),
-  and feature logic (`visits`, `travel`, `journal`, `experiences`, `wikivoyage`,
+  and feature logic (`visits`, `travel`, `journal`, `wikivoyage`,
   `gazetteer`, `search`, `mapSource`, `offlineTiles`, …).
 
 ```bash
@@ -198,7 +198,7 @@ Postcards/
 │   ├── src/
 │   │   ├── app/                  # shell, routing, keyboard shortcuts
 │   │   ├── features/             # visits, map, stats, backup, travel, journal,
-│   │   │                         #   experiences, passport, guides, publish,
+│   │   │                         #   passport, guides, publish,
 │   │   │                         #   city, country, settings
 │   │   ├── lib/                  # schema, db, store, reference, map-source, format,
 │   │   │                         #   bcbp, sync, publish, offline, wikivoyage, i18n,

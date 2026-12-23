@@ -177,13 +177,14 @@ test("Places shares the same Filter panel; population gates cities only (D4)", a
   await expect(list.getByText(/Reykjav/)).toBeVisible();
   await expect(list.getByText(/JFK/)).toBeVisible();
 
-  // The SAME panel opens here — but Places owns status via its tabs, so the panel
-  // has no Status section and no map-only place-kind Mode section.
+  // The SAME panel opens here — but Places' own kind and status axes replace the
+  // map's Status section and its place-kind Mode section.
   await page.locator(".places-filter-row").getByRole("button", { name: /Filter/ }).click();
   const panel = page.getByRole("dialog", { name: "Filters" });
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Not visited" })).toHaveCount(0);
-  await expect(panel.getByRole("button", { name: /Monuments/ })).toHaveCount(0);
+  await expect(panel.getByRole("group", { name: "Place kind" })).toBeVisible();
+  await expect(panel.getByRole("group", { name: "Status", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("group", { name: "Show", exact: true })).toHaveCount(0);
 
   // 1M+ people: the big city stays, the small city drops, and the airport (a
   // non-city) is untouched by the population threshold (spec 016 D4).

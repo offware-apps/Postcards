@@ -60,7 +60,6 @@ apps/postcards/
 │   ├── reference/            # aggregated, openly-licensed datasets (built asset)
 │   │   ├── cities.json  cities-all.json  subdivisions.json  airports.json
 │   │   ├── heritage.json  landmarks.json  languages.json  article-names.json
-│   │   ├── experiences.json
 │   │   └── PROVENANCE.md
 │   └── icons/                # PWA icons
 ├── scripts/build-reference.mjs   # regenerates public/reference/* from npm datasets
@@ -87,7 +86,7 @@ live only in IndexedDB and the user's own exported file. See
 
 - **`src/features/`** — one folder per user-facing area, each owning its screens
   and feature-local logic:
-  `backup`, `city`, `country`, `experiences` (Moments), `guides` (Wikivoyage),
+  `backup`, `city`, `country`, `guides` (Wikivoyage),
   `journal`, `map`, `passport`, `publish`, `settings`, `stats`, `travel`
   (trips + boarding-pass import), `visits`.
 

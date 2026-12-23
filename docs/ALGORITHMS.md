@@ -450,9 +450,9 @@ Consequences, exactly as coded:
   is not visiting it". The map's visited-country fill applies the same exclusion
   (`MapView.tsx:708-710`).
 - **`ZZ` records never count.** `ZZ` is the ISO user-assigned code Postcards uses for places
-  outside any country — open ocean custom places (`AddPlaceForm.tsx:83`) and "Moments", which are
-  stored as `kind: "custom"` with `countryId: "ZZ"` precisely so they never touch country stats
-  (`ExperiencesScreen.tsx:13-17,66`).
+  outside any country — open ocean custom places (`AddPlaceForm.tsx:83`) and the "Moments" an
+  older version saved, stored as `kind: "custom"` with `countryId: "ZZ"` precisely so they never
+  touch country stats.
 - **Direct `kind: "country"` records are legacy but still honoured.** The schema keeps the kind
   (`models.ts:32`, "older files only ever used country/city"), and such a record passes the
   `kind !== "airport"` filter, so it still turns its country visited everywhere. The UI, however,
@@ -470,7 +470,6 @@ Sources: `apps/postcards/src/features/stats/computeStats.ts` (lines 38-52),
 `apps/postcards/src/features/visits/PlacesScreen.tsx` (lines 175-187, 508-545),
 `apps/postcards/src/features/visits/StateToggles.tsx` (lines 43-60),
 `apps/postcards/src/lib/schema/models.ts` (lines 29-46, 84-88),
-`apps/postcards/src/features/experiences/ExperiencesScreen.tsx` (lines 13-17, 64-67),
 `apps/postcards/src/features/map/MapView.tsx` (lines 708-711)
 
 ### 3.2 Country scope and the world denominator (all vs UN members)
@@ -915,7 +914,7 @@ config splits the offline story into two tiers.
 `globPatterns: ["**/*.{js,css,html,json,geojson,pmtiles,woff2}"]` pulls in the app shell (compiled
 JS/CSS, `index.html`, fonts) plus every bundled dataset under `public/`: the core gazetteer
 `reference/cities.json` (~3.1 MB), `reference/airports.json` (~0.6 MB), `subdivisions.json`,
-`heritage.json`, `landmarks.json`, `languages.json`, `article-names.json`, `experiences.json`, and
+`heritage.json`, `landmarks.json`, `languages.json`, `article-names.json`, and
 the Natural Earth 50m country geometry `basemap/countries-50m.json` (~0.76 MB) — roughly 5 MB of data plus the app
 bundle, the "~6.7 MB shell + datasets" total. `maximumFileSizeToCacheInBytes: 8 * 1024 * 1024`
 raises Workbox's 2 MB default so the 3.1 MB core gazetteer qualifies.

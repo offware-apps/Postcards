@@ -72,10 +72,12 @@ describe("PlacesScreen filters on a world browse", () => {
     useVisits.setState({ visits: [cityVisit()] });
     act(() => useFilters.getState().set({ hasPhoto: true, sort: "az" }));
     render(<PlacesScreen />);
-    // Neither dimension narrows or orders the gazetteer, so neither lights the badge
-    // nor shows a chip.
-    const open = screen.getByRole("button", { name: "Filter" });
-    expect(screen.queryByRole("button", { name: /Remove .* filter/ })).toBeNull();
+    // Neither dimension narrows or orders the gazetteer, so neither adds to the badge
+    // nor shows a chip: the one chip, and the one count, is the Cities kind.
+    const open = screen.getByRole("button", { name: /^Filter · 1 / });
+    expect(
+      screen.getAllByRole("button", { name: /Remove .* filter/ }).map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Remove Cities filter"]);
     act(() => open.click());
     const panel = screen.getByRole("dialog");
     expect(panel.textContent).not.toContain("Has photo");

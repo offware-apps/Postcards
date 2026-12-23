@@ -3,7 +3,7 @@
 //
 // The problem: tabs and detail pages live in useUi's history, so Escape backs
 // through them correctly. But a screen's own inner views — the Journal's
-// calendar/timeline/map, the Places collections (Moments/Photos/Passport) — are
+// calendar/timeline/map, the Places collections (Photos/Passport) — are
 // plain component state the history never saw. Without this, Escape from one of
 // them jumps straight to the previous TAB instead of first returning to the
 // screen's home view, which felt like it "skipped a step".

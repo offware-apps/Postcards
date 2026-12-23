@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openApp, markVisited } from "./nav-helper";
+import { openApp, markVisited, pickPlaces } from "./nav-helper";
 
 // A places CSV (the app's own export shape) imports by MERGING — it adds places
 // and never erases what you already have. No confirm dialog on this path.
@@ -36,6 +36,6 @@ test("import a places CSV — merges without erasing, no confirm", async ({ page
   await expect(page.getByText("Lisbon", { exact: true })).toBeVisible(); // not erased
 
   // Beijing was tagged "want" → it lands on the Wishlist, not Visited.
-  await page.getByRole("button", { name: /Wishlist/ }).click();
+  await pickPlaces(page, { status: "Wishlist" });
   await expect(page.getByText("Beijing", { exact: true })).toBeVisible();
 });
