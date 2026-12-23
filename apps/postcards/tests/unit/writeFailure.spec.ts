@@ -55,6 +55,19 @@ describe("a visit write the device refuses", () => {
     expect(useVisits.getState().visits.map((x) => x.status)).toEqual(["wishlist"]);
   });
 
+  it("puts back a place starred while an import that changes nothing on it is refused too", async () => {
+    await useVisits.getState().addVisit({ place: PARIS, date: "2024-01-01" });
+    refuseWrites("visits");
+    await Promise.all([
+      useVisits.getState().mergeVisits([
+        { place: PARIS, status: "visited" },
+        { place: LYON, status: "visited" },
+      ]),
+      useVisits.getState().toggleFavorite(PARIS),
+    ]);
+    expect(useVisits.getState().visits.map((x) => [x.place.id, !!x.favorite])).toEqual([[PARIS.id, false]]);
+  });
+
   it("takes an undone removal back off the list", async () => {
     const v = (await useVisits.getState().addVisit({ place: PARIS }))!;
     const removed = useVisits.getState().visits[0]!;

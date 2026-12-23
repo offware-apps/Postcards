@@ -405,7 +405,10 @@ export const useVisits = create<VisitsState>((set, get) => ({
       }
     }
     set({ visits: [...byKey.values()] });
-    const changes = [...beforeMerge].map(([key, before]) => ({ before, after: byKey.get(key) }));
+    // A place no row changed is no change to put back.
+    const changes = [...beforeMerge]
+      .map(([key, before]) => ({ before, after: byKey.get(key) }))
+      .filter(({ before, after }) => before !== after);
     // Only the places the file touched: a rewrite of the whole table from memory
     // would drop what another tab wrote since this one last read it.
     const saved = await writeOrRevertVisits(() => db.putVisits(touched), changes);
