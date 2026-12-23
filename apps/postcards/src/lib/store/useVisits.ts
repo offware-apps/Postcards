@@ -153,11 +153,10 @@ export const useVisits = create<VisitsState>((set, get) => ({
         .map(backfillUpdatedAt);
       const { visits, joined, replaced } = joinEachPlace(dbVisits);
       // Put the joined records on disk in place of the ones they replace, each
-      // of those tombstoned as of now, as an unmark and a sync's own join do
-      // (replaceJoinedVisits), so neither the next read nor a copy another
-      // device holds brings one back. Best-effort, like the read's own
-      // migration: on a failure nothing is written, and the next read joins
-      // again.
+      // of those tombstoned as a sync's own join does (replaceJoinedVisits), so
+      // neither the next read nor an unedited copy another device holds brings
+      // one back. Best-effort, like the read's own migration: on a failure
+      // nothing is written, and the next read joins again.
       if (joined.length) {
         try {
           await db.replaceJoinedVisits(joined, replaced);

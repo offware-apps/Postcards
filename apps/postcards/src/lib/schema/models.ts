@@ -2,6 +2,7 @@ import { z } from "zod";
 import { sanitizeText } from "./sanitize";
 import {
   FORMAT,
+  MAX_NOTE_LEN,
   MAX_PHOTOS_PER_STORY,
   MAX_PHOTOS_PER_VISIT,
   MAX_PLACES_PER_STORY,
@@ -153,7 +154,7 @@ export const VisitSchema = z.object({
     .nullable()
     .optional()
     .transform(calendarDateOrNull),
-  note: nullableSanitized(2000),
+  note: nullableSanitized(MAX_NOTE_LEN),
   /**
    * Legacy single "postcard" photo (schema ≤ v2). Kept so v1/v2 files import
    * unchanged; on load it is migrated into `photos[0]` (see normalizeVisitPhotos).

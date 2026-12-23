@@ -109,9 +109,10 @@ converge no matter who synced first or how many times — see [Architecture](Arc
 > newest-wins (last writer wins by wall-clock `updatedAt`), with one exception: two
 > records of one place, made on two devices before they synced, are joined into the
 > newest, which takes the others' photos up to the 48 a place holds (the rest are
-> dropped), the newest note and folder any of them holds, the earliest date (when
-> you first went), the star if any has it, and stays visited if any of them is,
-> stamped 1 ms past the newest. There is
+> dropped), their notes where they differ, newest first (cut at the 2,000
+> characters a note holds), the newest folder any of them holds, the earliest date
+> (when you first went), the star if any has it, and stays visited if any of them
+> is, stamped 1 ms past the newest. There is
 > **no other field merging, OT, or multi-user co-editing** (spec Out of Scope).
 
 ---
@@ -128,6 +129,12 @@ device A" as "A hasn't seen it yet" and re-adds the record forever. So deletions
   `db.putTombstone("visit", visitId, stampNow())`. Restoring/re-adding a record
   drops its tombstone (`deleteTombstone`) and bumps `updatedAt` so the revived copy
   wins.
+- A record replaced by the join of one place's records gets a tombstone as of its
+  **own** stamp (`stampReplaced`), so an edit made to it on a device yet to sync
+  revives it and is joined in, or brings the place back where it was unmarked
+  meanwhile. A stamp more than 45 days old is raised to 45 days ago, so the garbage
+  collection below leaves other devices that long to see it. An edit made before
+  that is lost, and a device that syncs after it was collected brings its copy back.
 - Tombstones are namespaced by `kind` (`"visit" | "trip" | "story"`) so the engine
   routes each to the right per-collection merge (`TombstoneRecord` in `visitsDb.ts`).
 - In the file they live in an optional top-level `tombstones` array
