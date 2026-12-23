@@ -236,7 +236,7 @@ export function Backup() {
    *  you already have; trips, stories and untouched places stay put. */
   async function mergeFromCsv(text: string) {
     const { parsePlacesCsv } = await import("./importCsv");
-    const { places, total, skipped } = parsePlacesCsv(text, ref);
+    const { places, total, skipped } = parsePlacesCsv(text, ref, useVisits.getState().visits);
     if (places.length === 0) {
       setMessage({
         kind: "err",

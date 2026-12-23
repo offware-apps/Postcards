@@ -266,7 +266,13 @@ export const useVisits = create<VisitsState>((set, get) => ({
       if (existing) {
         const next: Visit = {
           ...existing,
-          place: item.place, // refresh coords/name if the import carries better
+          // The import's place replaces the stored one, except that a coordinate
+          // it lacks stays as stored, else comes from the loaded reference data.
+          place: stampPlaceCoords({
+            ...item.place,
+            ...(item.place.lat == null && existing.place.lat != null ? { lat: existing.place.lat } : {}),
+            ...(item.place.lon == null && existing.place.lon != null ? { lon: existing.place.lon } : {}),
+          }),
           status: item.status,
           favorite: item.favorite ?? existing.favorite,
           date: item.date ?? existing.date,
@@ -279,7 +285,7 @@ export const useVisits = create<VisitsState>((set, get) => ({
         const at = new Date().toISOString();
         const next: Visit = {
           visitId: uuid(),
-          place: item.place,
+          place: stampPlaceCoords(item.place), // a reference place from a row has none: add the loaded data's
           status: item.status,
           favorite: item.favorite ?? false,
           date: item.date ?? null,
