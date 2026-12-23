@@ -136,6 +136,34 @@ export function isCalendarDate(s: string): boolean {
   return day >= 1 && day <= daysInMonth(Number(m[1]), month);
 }
 
+/** Whether `s` is a full `YYYY-MM-DD` day that exists: what a visit's or a story's
+ *  date must be in the file. `isCalendarDate` also takes a year or a month, as a
+ *  trip's date may be. */
+export function isCalendarDay(s: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && isCalendarDate(s);
+}
+
+/** A visit or trip date that has the right shape but names no real day
+ *  (2024-13-45, 2024-02-30) is no date: null. Shape is the caller's to check. */
+export const calendarDateOrNull = (v: string | null | undefined): string | null =>
+  v != null && isCalendarDate(v) ? v : null;
+
+/** `calendarDateOrNull` for a field that takes only a full day, a visit's. */
+export const calendarDayOrNull = (v: string | null | undefined): string | null =>
+  v != null && isCalendarDay(v) ? v : null;
+
+/** The date an edit stores: null when `next` is empty (the date is cleared), `next`
+ *  when `valid` accepts it, else the `prior` stored date, so a refused edit changes
+ *  nothing. */
+export function editedDate(
+  next: string | null,
+  prior: string | null | undefined,
+  valid: (s: string) => boolean,
+): string | null {
+  if (!next) return null;
+  return valid(next) ? next : (prior ?? null);
+}
+
 /** The stamp of a record's deletion: now, or just after the record's own stamp
  *  when that is later (a device whose clock runs fast wrote it), so the tombstone
  *  always sorts after the version it deletes and the merge keeps it deleted. */
