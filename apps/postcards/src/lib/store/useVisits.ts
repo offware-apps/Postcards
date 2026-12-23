@@ -274,12 +274,6 @@ export const useVisits = create<VisitsState>((set, get) => ({
     return writeOrRevertVisits(() => db.putVisit(updated), [{ before: existing, after: updated }]);
   },
   async restoreVisit(visit) {
-    // A place marked again since the removal holds other records of its own: the
-    // undo puts the removed record back whole, so those go, tombstoned as a removal
-    // is. One place keeps one record, and the user's content survives.
-    const key = placeKey(visit.place);
-    const others = get().visits.filter((v) => v.visitId !== visit.visitId && placeKey(v.place) === key);
-    for (const v of others) await get().removeVisit(v.visitId);
     // Undo of a delete/photo-remove: bump `updatedAt` so the revived record wins
     // over its own tombstone on the next merge (an edit newer than a delete
     // revives), and clear that tombstone so the restore is clean.
@@ -295,6 +289,12 @@ export const useVisits = create<VisitsState>((set, get) => ({
       [{ before: previous, after: restored }],
     );
     if (!put) return false;
+    // A place marked again since the removal holds other records of its own: the
+    // undo puts the removed record back whole, so those go, tombstoned as a removal
+    // is, once the restored one is on the disk. One place keeps one record.
+    const key = placeKey(restored.place);
+    const others = get().visits.filter((v) => v.visitId !== restored.visitId && placeKey(v.place) === key);
+    for (const v of others) await get().removeVisit(v.visitId);
     // The record is on the disk by now, newer than its tombstone, so a failed
     // tombstone delete puts nothing back; the toast still shows.
     return writeOrRevert(

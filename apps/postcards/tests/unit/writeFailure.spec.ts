@@ -66,6 +66,20 @@ describe("a visit write the device refuses", () => {
     expect(toastMessage()).toBe(en["storage.saveFailed"]);
   });
 
+  it("keeps a place marked again when its undo is refused", async () => {
+    const first = (await useVisits.getState().addVisit({ place: PARIS, note: "first" }))!;
+    await useVisits.getState().removeVisit(first.visitId);
+    const again = (await useVisits.getState().addVisit({ place: PARIS, note: "again" }))!;
+    // Full storage refuses a new record and still takes a delete.
+    const refused = vi.spyOn(rowsOf("visits"), "set").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+    expect(await useVisits.getState().restoreVisit(first)).toBe(false);
+    refused.mockRestore();
+    expect(useVisits.getState().visits.map((x) => x.note)).toEqual(["again"]);
+    expect([...rowsOf("visits").keys()]).toEqual([again.visitId]);
+  });
+
   it("puts a removed place back, and writes no tombstone for it", async () => {
     const v = (await useVisits.getState().addVisit({ place: PARIS }))!;
     refuseWrites("visits");
