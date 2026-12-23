@@ -1,4 +1,4 @@
-// With the strip down to countries and cities, Stats is where a logged airport is
+// The strip counts no airports, so Stats is where a logged airport is
 // counted; and with no tile to show, the counts row has no child at all, which is
 // what lets `.kpi-row:empty` hide it.
 import { describe, it, expect, afterEach, beforeEach } from "vitest";

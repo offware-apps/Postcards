@@ -534,8 +534,8 @@ Consumers:
   on `[visits, ref, scope, gazGen]` — `gazGen` is the gazetteer generation counter, bumped when the
   full 135k-city gazetteer replaces the bundled core set, which changes per-country denominators
   (see section 3.4).
-- `StatStrip.tsx` shows `countriesVisited/worldCountryCount` as "countries" plus a "been"
-  counter of visited cities; each counter is a shortcut into the matching Places view.
+- `StatStrip.tsx` shows `countriesVisited/worldCountryCount` as "countries" plus been (visited
+  cities), want and fav counters; each counter is a shortcut into the matching Places view.
 - `PassportScreen.tsx#exportPoster()` uses `computeCoverage` for the poster caption (countries +
   cities).
 

@@ -210,6 +210,8 @@ export const fr: Messages = {
   "statStrip.totalsAria": "Vos totaux",
   "statStrip.countries": "pays",
   "statStrip.been": "visités",
+  "statStrip.want": "envies",
+  "statStrip.fav": "favoris",
   "statStrip.openAria": "Ouvrir vos {label}",
   "statStrip.visitedAria": "{num} sur {den} {label} visités ({pct}) — ouvrir vos {label}",
 

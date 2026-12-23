@@ -216,6 +216,8 @@ export const en = {
   "statStrip.totalsAria": "Your totals",
   "statStrip.countries": "countries",
   "statStrip.been": "been",
+  "statStrip.want": "want",
+  "statStrip.fav": "fav",
   "statStrip.openAria": "Open your {label}",
   "statStrip.visitedAria": "{num} of {den} {label} visited ({pct}) — open your {label}",
 

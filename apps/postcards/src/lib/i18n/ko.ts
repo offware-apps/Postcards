@@ -210,6 +210,8 @@ export const ko: Messages = {
   "statStrip.totalsAria": "내 합계",
   "statStrip.countries": "국가",
   "statStrip.been": "방문",
+  "statStrip.want": "가고 싶은",
+  "statStrip.fav": "즐겨찾기",
   "statStrip.openAria": "{label} 열기",
   "statStrip.visitedAria": "{den} {label} 중 {num} 방문 ({pct}) — {label} 열기",
 

@@ -64,9 +64,9 @@ function Counter({
   );
 }
 
-/** Compact counter strip: the two numbers you show a friend, countries and
- *  cities. Each is a shortcut to the matching Places view; the want list and
- *  favourites live in Places, airports and stations in Places and Stats. */
+/** Compact counter strip: countries, cities, the want list and favourites. Each
+ *  is a shortcut to the matching Places view, the only one-tap way to the last
+ *  two; airports and stations live in Places and Stats. */
 export function StatStrip() {
   const t = useT();
   const ref = useMemo(() => getReferenceData(), []);
@@ -74,6 +74,8 @@ export function StatStrip() {
   const scope = useSettings((s) => s.countryScope);
 
   const cov = useMemo(() => computeCoverage(visits, ref, scope), [visits, ref, scope]);
+  const want = visits.filter((v) => v.status === "wishlist").length;
+  const fav = visits.filter((v) => v.favorite).length;
 
   return (
     <div className="stat-strip" aria-label={t("statStrip.totalsAria")}>
@@ -86,6 +88,8 @@ export function StatStrip() {
       />
       <span className="ss-sep" aria-hidden />
       <Counter num={cov.citiesVisited} label={t("statStrip.been")} cls="ss-been" view="visitedCities" />
+      <Counter num={want} label={t("statStrip.want")} cls="ss-want" view="wishlist" />
+      <Counter num={fav} label={t("statStrip.fav")} cls="ss-fav" view="favorites" />
     </div>
   );
 }

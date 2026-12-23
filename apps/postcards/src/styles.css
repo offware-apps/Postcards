@@ -1078,6 +1078,12 @@ h1.brand {
 .ss-been {
   color: var(--stat-been);
 }
+.ss-want {
+  color: var(--stat-want);
+}
+.ss-fav {
+  color: var(--stat-fav);
+}
 .ss-label {
   font-size: 12px;
   color: var(--muted);
