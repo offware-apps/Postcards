@@ -37,9 +37,15 @@ function matchKey(s: string): string {
     .trim();
 }
 
+/** The fold two names of one place share. A name with no letter, mark or digit
+ *  ("★") folds to nothing, so it stands as it is. */
+function nameKey(s: string): string {
+  return matchKey(s) || s;
+}
+
 /** A short, stable, id-safe slug for a custom place (so re-import upserts it). */
-function slug(s: string): string {
-  return matchKey(s).replace(/\s+/g, "-").slice(0, 48) || "place";
+function slug(s: string, max = 48): string {
+  return matchKey(s).replace(/\s+/g, "-").slice(0, max) || "place";
 }
 
 /**
@@ -92,11 +98,11 @@ const COLUMN_ALIASES: Record<string, "lat" | "lon" | "country" | "name" | "statu
  * still shows on the map and collects its country's flag. Inert: only plain
  * fields are read; nothing is executed. Rows without a usable place are skipped.
  * A row with coordinates naming the same place as one of `existing` (same
- * folded name and country, and close enough: see CUSTOM_PIN_KM and
- * REFERENCE_PLACE_KM; the nearest wins) resolves to that visit's own place (a
- * custom pin comes back moved to the row's coordinates, any other place as it
- * is), so re-importing the app's own export, which carries no kind or id,
- * updates the airports, monuments, stations and custom pins it came from.
+ * folded name and country, and within SAME_PLACE_KM; the nearest wins) resolves
+ * to that visit's own place (a custom pin comes back moved to the row's
+ * coordinates, any other place as it is), so re-importing the app's own export,
+ * which carries no kind or id, updates the airports, monuments, stations and
+ * custom pins it came from.
  */
 export function parsePlacesCsv(
   text: string,
@@ -122,6 +128,12 @@ export function parsePlacesCsv(
   }
 
   const index = indexExisting(ref, existing);
+  // Where each custom pin sits, by place id: the stored ones, then the file's.
+  const pins = new Map<string, { lat: number; lon: number }>();
+  const addPin = ({ kind, id, lat, lon }: PlaceRef) => {
+    if (kind === "custom" && lat != null && lon != null) pins.set(id, { lat, lon });
+  };
+  for (const v of existing) addPin(v.place);
   const places: ImportedPlace[] = [];
   let skipped = 0;
   for (let r = 1; r < lines.length; r++) {
@@ -164,27 +176,24 @@ export function parsePlacesCsv(
     // cannot be placed against them).
     const place = PlaceRefSchema.safeParse(
       (hasCoord ? existingPlace(index, name, cc, lat, lon) : null) ??
-        resolvePlace(ref, name, cc, hasCoord ? lat : null, hasCoord ? lon : null),
+        resolvePlace(ref, pins, name, cc, hasCoord ? lat : null, hasCoord ? lon : null),
     );
     if (!place.success) {
       skipped++;
       continue;
     }
+    addPin(place.data);
     places.push({ place: place.data, status, favorite, date });
   }
   return { places, total: lines.length - 1, skipped };
 }
 
-/** How close, in km, a row must sit to an existing custom pin of the same name to
- *  be that pin: its coordinate was typed by hand, so a row may correct it. */
-const CUSTOM_PIN_KM = 2;
-
-/** The same for an existing visit that is not a custom pin (a city, station,
- *  airport or site). Its coordinate comes from the reference data, or the copy
- *  saved on the record, and the export writes that coordinate, so its row sits on
+/** How close, in km, a row must sit to an existing visit of the same name to be
+ *  that place. The export writes the visit's own coordinate, so its row sits on
  *  it, give or take a spreadsheet's rounding to three decimals; a town 0.4 km
- *  from a station of its name is then another place. */
-const REFERENCE_PLACE_KM = 0.1;
+ *  from a station of its name, or a second "Beach" pin further along the shore,
+ *  is then another place. */
+const SAME_PLACE_KM = 0.1;
 
 /** An existing visit's place and where it is. */
 interface LocatedPlace {
@@ -195,17 +204,14 @@ interface LocatedPlace {
 /** The existing visits that have a coordinate, grouped by country and folded
  *  name, so each row looks up its candidates instead of scanning every visit.
  *  A visit's coordinate is the one the export writes for it: the reference
- *  data's, else the one saved on the record. A visit with no coordinate, or a
- *  name that folds to "" (no letter, mark or digit, as "★"), is left out, so a
- *  row with such a name finds no existing visit. */
+ *  data's, else the one saved on the record. A visit with no coordinate is left
+ *  out. */
 function indexExisting(ref: ReferenceData, existing: Visit[]): Map<string, LocatedPlace[]> {
   const index = new Map<string, LocatedPlace[]>();
   for (const v of existing) {
     const at = coordOf(ref, v.place);
     if (!at) continue;
-    const folded = matchKey(v.place.name);
-    if (!folded) continue;
-    const key = `${v.place.countryId}|${folded}`;
+    const key = `${v.place.countryId}|${nameKey(v.place.name)}`;
     const group = index.get(key);
     if (group) group.push({ place: v.place, at });
     else index.set(key, [{ place: v.place, at }]);
@@ -213,9 +219,8 @@ function indexExisting(ref: ReferenceData, existing: Visit[]): Map<string, Locat
   return index;
 }
 
-/** The place of the nearest indexed visit that lies within its own limit of the
- *  row (CUSTOM_PIN_KM for a custom pin, REFERENCE_PLACE_KM for any other kind of
- *  visit), else null. A custom pin comes back moved to the row's coordinates. */
+/** The place of the nearest indexed visit that lies within SAME_PLACE_KM of the
+ *  row, else null. A custom pin comes back moved to the row's coordinates. */
 function existingPlace(
   index: Map<string, LocatedPlace[]>,
   name: string,
@@ -225,10 +230,9 @@ function existingPlace(
 ): PlaceRef | null {
   let best: PlaceRef | null = null;
   let bestKm = Infinity;
-  for (const c of index.get(`${cc}|${matchKey(name)}`) ?? []) {
+  for (const c of index.get(`${cc}|${nameKey(name)}`) ?? []) {
     const km = haversineKm({ lat, lon }, c.at);
-    const limitKm = c.place.kind === "custom" ? CUSTOM_PIN_KM : REFERENCE_PLACE_KM;
-    if (km <= limitKm && km <= bestKm) {
+    if (km <= SAME_PLACE_KM && km <= bestKm) {
       bestKm = km;
       best = c.place;
     }
@@ -239,9 +243,12 @@ function existingPlace(
 }
 
 /** Resolve a row to a gazetteer city (exact folded name in that country,
- *  nearest coordinate within 120 km) or, failing that, a stable custom point. */
+ *  nearest coordinate within 120 km) or, failing that, a stable custom point,
+ *  its id made of the name, and of the coordinate too when one of `pins` further
+ *  than SAME_PLACE_KM away already has that id. */
 function resolvePlace(
   ref: ReferenceData,
+  pins: Map<string, { lat: number; lon: number }>,
   name: string,
   cc: string,
   lat: number | null,
@@ -271,6 +278,11 @@ function resolvePlace(
   if (lat != null && lon != null) {
     place.lat = lat;
     place.lon = lon;
+    const taken = pins.get(place.id);
+    if (taken && haversineKm({ lat, lon }, taken) > SAME_PLACE_KM) {
+      // 4 decimals are about 10 m; the name is cut so the id fits its 64 characters.
+      place.id = `csv:${cc}:${slug(name, 38)}:${lat.toFixed(4)},${lon.toFixed(4)}`;
+    }
   }
   return place;
 }

@@ -16,6 +16,7 @@ import type { Photo, PlaceRef, Visit } from "../schema/models";
 import { sanitizeText } from "../schema/sanitize";
 import * as db from "../db/visitsDb";
 import { stampPlaceCoords } from "../reference/placeCoords";
+import { canonicalJson } from "../sync/merge";
 import { uuid } from "./uuid";
 import { revertRecords, writeOrRevert, type RecordChange } from "./writeOrRevert";
 
@@ -133,8 +134,9 @@ interface VisitsState {
   restoreVisit: (visit: Visit) => Promise<boolean>;
   /** Merge imported places into the existing visits, upserting by (kind,id):
    *  a NON-destructive add (trips, stories, and any place not in the file are
-   *  untouched; an existing place keeps its photos/note/addedAt). Returns how
-   *  many were added vs updated. */
+   *  untouched; an existing place keeps its photos/note/addedAt, and, as the
+   *  file may be older than the last edits, its visited status, star and date).
+   *  Returns how many were added vs already there. */
   mergeVisits: (
     incoming: { place: PlaceRef; status: Visit["status"]; favorite?: boolean; date?: string | null }[],
   ) => Promise<{ added: number; updated: number } | null>;
@@ -371,14 +373,19 @@ export const useVisits = create<VisitsState>((set, get) => ({
               ? { population: existing.place.population }
               : {}),
           }),
-          status: item.status,
-          favorite: item.favorite ?? existing.favorite,
-          date: item.date ?? existing.date,
+          // An older file must not undo a later edit: it marks a wishlist place
+          // visited, adds a star and fills an empty date, never the reverse.
+          status: existing.status === "visited" ? "visited" : item.status,
+          favorite: existing.favorite || (item.favorite ?? false),
+          date: existing.date ?? item.date,
           updatedAt: stampNow(),
         };
+        updated++;
+        // A row that changes nothing writes nothing: a new stamp would win the next
+        // sync over an edit made on another device.
+        if (canonicalJson({ ...next, updatedAt: existing.updatedAt }) === canonicalJson(existing)) continue;
         byKey.set(key, next);
         touched.push(next);
-        updated++;
       } else {
         const at = new Date().toISOString();
         const next: Visit = {

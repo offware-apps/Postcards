@@ -63,15 +63,15 @@ describe("re-importing the app's own places CSV", () => {
     expect(useVisits.getState().visits).toHaveLength(5);
   });
 
-  it("matches a visit with the same name within 2 km, not beyond", async () => {
+  it("matches a visit with the same name within 0.1 km, not beyond", async () => {
     await markThreePlaces();
     const visits = useVisits.getState().visits;
     const cabin = visits.find((v) => v.place.id === "my-cabin")!.place;
-    // 0.01 degrees of latitude is about 1.1 km, 0.03 about 3.3 km.
-    const near = parsePlacesCsv('lat;lon;country;city;been\n45.01;6;"fr";"our cabin";"been"\n', ref, visits);
-    // A custom pin takes the row's coordinates, so a pin moved within 2 km moves.
-    expect(near.places[0]!.place).toEqual({ ...cabin, lat: 45.01, lon: 6 });
-    const far = parsePlacesCsv('lat;lon;country;city;been\n45.03;6;"fr";"our cabin";"been"\n', ref, visits);
+    // 0.0005 degrees of latitude is about 0.06 km, 0.002 about 0.2 km.
+    const near = parsePlacesCsv('lat;lon;country;city;been\n45.0005;6;"fr";"our cabin";"been"\n', ref, visits);
+    // A custom pin takes the row's coordinates, so a pin moved within 0.1 km moves.
+    expect(near.places[0]!.place).toEqual({ ...cabin, lat: 45.0005, lon: 6 });
+    const far = parsePlacesCsv('lat;lon;country;city;been\n45.002;6;"fr";"our cabin";"been"\n', ref, visits);
     expect(far.places[0]!.place.id).toBe("csv:FR:our-cabin");
     // The same spot under another country or another name is another place.
     const other = parsePlacesCsv(
@@ -82,20 +82,84 @@ describe("re-importing the app's own places CSV", () => {
     expect(other.places.map((p) => p.place.id)).toEqual(["csv:IT:our-cabin", "csv:FR:their-cabin"]);
   });
 
-  it("moves a custom pin the CSV corrects by under 2 km, and keeps a city where the reference puts it", async () => {
+  it("moves a custom pin the CSV corrects by under 0.1 km, and keeps a city where the reference puts it", async () => {
     await markThreePlaces();
     const city = useVisits.getState().visits.find((v) => v.place.kind === "city")!.place;
     const csv = [
       "lat;lon;country;city;been",
-      '45.005;6;"fr";"Our cabin";"been"', // 0.56 km north of the stored cabin
+      '45.0005;6;"fr";"Our cabin";"been"', // 0.06 km north of the stored cabin
       // The same city 0.56 km north of where the reference puts it.
       `${city.lat! + 0.005};${city.lon};"fr";"${city.name}";"been"`,
     ].join("\n");
     const { places } = parsePlacesCsv(csv, ref, useVisits.getState().visits);
     expect(await useVisits.getState().mergeVisits(places)).toEqual({ added: 0, updated: 2 });
     const visits = useVisits.getState().visits;
-    expect(visits.find((v) => v.place.id === "my-cabin")!.place.lat).toBe(45.005);
+    expect(visits.find((v) => v.place.id === "my-cabin")!.place.lat).toBe(45.0005);
     expect(visits.find((v) => v.place.kind === "city")!.place.lat).toBe(city.lat);
+  });
+
+  // The file may be older than the last edits made in the app.
+  it("keeps a visited status, a star and a date set since the file was exported", async () => {
+    const { addVisit, toggleFavorite } = useVisits.getState();
+    const place = { kind: "custom" as const, id: "my-cabin", name: "Our cabin", countryId: "FR", lat: 45, lon: 6 };
+    await addVisit({ place, status: "wishlist", date: "2020-01-01" });
+    const csv = serializePlacesCsv(useVisits.getState().visits, ref);
+    await addVisit({ place, status: "visited", date: "2026-06-01" });
+    await toggleFavorite(place);
+    const { places } = parsePlacesCsv(csv, ref, useVisits.getState().visits);
+    expect(await useVisits.getState().mergeVisits(places)).toEqual({ added: 0, updated: 1 });
+    const [cabin] = useVisits.getState().visits;
+    expect([cabin!.status, cabin!.favorite, cabin!.date]).toEqual(["visited", true, "2026-06-01"]);
+  });
+
+  it("still marks a wishlist place visited, stars it and fills its empty date", async () => {
+    const place = { kind: "custom" as const, id: "my-cabin", name: "Our cabin", countryId: "FR", lat: 45, lon: 6 };
+    await useVisits.getState().addVisit({ place, status: "wishlist" });
+    const csv = 'lat;lon;country;city;been;date\n45;6;"fr";"Our cabin";"been,fave";2024-05-01\n';
+    const { places } = parsePlacesCsv(csv, ref, useVisits.getState().visits);
+    await useVisits.getState().mergeVisits(places);
+    const [cabin] = useVisits.getState().visits;
+    expect([cabin!.status, cabin!.favorite, cabin!.date]).toEqual(["visited", true, "2024-05-01"]);
+  });
+
+  describe("with two pins named Beach 1.4 km apart", () => {
+    const beach = (id: string, lat: number, lon: number) => ({ kind: "custom" as const, id, name: "Beach", countryId: "FR", lat, lon });
+    const row = (lat: number, lon: number) => `${lat};${lon};"fr";"Beach";"been"\n`;
+    const latitudes = () => useVisits.getState().visits.map((v) => v.place.lat);
+    const importRows = async (rows: string) => {
+      const { places } = parsePlacesCsv("lat;lon;country;city;been\n" + rows, ref, useVisits.getState().visits);
+      return useVisits.getState().mergeVisits(places);
+    };
+
+    // The pin an earlier import made has the id a row's name gives; one the app made has its own.
+    it.each(["my-beach", "csv:FR:beach"])("adds the second beside the stored one (id %s)", async (id) => {
+      await useVisits.getState().addVisit({ place: beach(id, 43.5, 7.0) });
+      const rows = row(43.5, 7.0) + row(43.51, 7.01);
+      expect(await importRows(rows)).toEqual({ added: 1, updated: 1 });
+      expect(latitudes()).toEqual([43.5, 43.51]);
+      expect(await importRows(rows)).toEqual({ added: 0, updated: 2 });
+      expect(latitudes()).toEqual([43.5, 43.51]);
+    });
+
+    // A long name, and one with no letter, too: an id holds 64 characters at most.
+    it.each(["Beach", "Appartement de vacances chez Marguerite et Jean-Pierre", "★"])(
+      "restores both on a device with no visits, once (%s)",
+      async (name) => {
+        const rows = (row(-43.5, -107.0) + row(-43.51, -107.01)).replaceAll("Beach", name);
+        expect(await importRows(rows)).toEqual({ added: 2, updated: 0 });
+        expect(await importRows(rows)).toEqual({ added: 0, updated: 2 });
+        expect(latitudes()).toEqual([-43.5, -43.51]);
+      },
+    );
+  });
+
+  // A new stamp would win the next sync over an edit made on another device.
+  it("leaves the stamp of a place it changes nothing on", async () => {
+    await markThreePlaces();
+    const before = useVisits.getState().visits;
+    const { places } = parsePlacesCsv(serializePlacesCsv(before, ref), ref, before);
+    expect(await useVisits.getState().mergeVisits(places)).toEqual({ added: 0, updated: 3 });
+    expect(useVisits.getState().visits).toEqual(before);
   });
 
   it("adds a name in another script instead of matching a different name 0.5 km away", async () => {
@@ -348,9 +412,9 @@ describe("a city row next to a same-named place the user marked", () => {
 
   it("of two pins of one name, the nearer one takes the row", async () => {
     const pin = (id: string, lat: number) => ({ kind: "custom" as const, id, name: "Cabin", countryId: "FR", lat, lon: 6 });
-    await useVisits.getState().addVisit({ place: pin("near", 45.01) });
+    await useVisits.getState().addVisit({ place: pin("near", 45.001) });
     await useVisits.getState().addVisit({ place: pin("far", 45.0) });
-    const { places } = parsePlacesCsv('lat;lon;country;city;been\n45.012;6;"fr";"Cabin";"been"\n', ref, useVisits.getState().visits);
+    const { places } = parsePlacesCsv('lat;lon;country;city;been\n45.0006;6;"fr";"Cabin";"been"\n', ref, useVisits.getState().visits);
     expect(places[0]!.place.id).toBe("near");
   });
 
@@ -375,11 +439,10 @@ describe("a city row next to a same-named place the user marked", () => {
     expect([marked.status, marked.favorite, marked.date]).toEqual(["wishlist", true, null]);
   });
 
-  // A pin imported before the device held the city keeps its row: a custom pin
-  // matches within 2 km, a station, airport or site only within 0.1 km.
-  it("but a custom pin of that name keeps the row, the city nearer or not", async () => {
+  // A pin imported before the device held the city keeps its row.
+  it("but a custom pin of that name within 0.1 km keeps the row, the city nearer or not", async () => {
     const city = ref.citiesOf("DE").find((c) => c.name === "Aalen")!;
-    const place = { kind: "custom" as const, id: "csv:DE:aalen", name: "Aalen", countryId: "DE", lat: 48.841009, lon: 10.09627 };
+    const place = { kind: "custom" as const, id: "csv:DE:aalen", name: "Aalen", countryId: "DE", lat: city.lat + 0.0005, lon: city.lon };
     await useVisits.getState().addVisit({ place });
     const csv = `lat;lon;country;city;been\n${city.lat};${city.lon};"de";"Aalen";"been"\n`;
     const { places } = parsePlacesCsv(csv, ref, useVisits.getState().visits);
