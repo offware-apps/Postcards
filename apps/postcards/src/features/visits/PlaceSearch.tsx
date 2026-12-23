@@ -31,6 +31,8 @@ export function PlaceSearch({
   const visits = useVisits((s) => s.visits);
   const toggleVisit = useVisits((s) => s.toggleVisit);
   const restoreVisit = useVisits((s) => s.restoreVisit);
+  // Logging waits for the startup read: before it, the chips show no record.
+  const loaded = useVisits((s) => s.loaded);
   const showToast = useToast((s) => s.show);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(-1);
@@ -99,7 +101,7 @@ export function PlaceSearch({
   /** The explicit "log it" action (chip / Shift+Enter). Countries are never
    *  logged directly — you visit a country by visiting a place inside it. */
   function toggle(place: PlaceRef) {
-    if (place.kind === "country") return;
+    if (place.kind === "country" || !loaded) return;
     // Only this place's record changes — snapshot it alone; undo restores one
     // record instead of rewriting the whole visits table.
     const prev = findByPlace(useVisits.getState().visits, place);
@@ -257,6 +259,7 @@ export function PlaceSearch({
                       className={"chip result-add" + (visited ? " chip-on" : "")}
                       title={addLabel}
                       aria-label={addLabel}
+                      disabled={!loaded}
                       onClick={() => toggle(r.place)}
                     >
                       {visited ? `✓ ${t("places.country.visitedChip")}` : `＋ ${t("search.addChip")}`}

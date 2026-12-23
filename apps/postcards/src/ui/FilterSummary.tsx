@@ -12,7 +12,14 @@ import { useT } from "../lib/i18n";
  * `exclude` drops chips a given screen doesn't act on (Places owns status via its
  * tabs and has no map mode, so it excludes those), keeping the summary honest.
  */
-export function FilterSummary({ exclude = [] }: { exclude?: (keyof FilterState)[] }) {
+export function FilterSummary({
+  exclude = [],
+  onClearAll,
+}: {
+  exclude?: (keyof FilterState)[];
+  /** Clear all also resets the host's own axes (Places' kind and status chips). */
+  onClearAll?: () => void;
+}) {
   const t = useT();
   const f = useFilters();
   const state = currentFilters(f);
@@ -21,27 +28,42 @@ export function FilterSummary({ exclude = [] }: { exclude?: (keyof FilterState)[
   return (
     <div className="filter-summary" role="group" aria-label={t("filter.summaryAria")}>
       {chips.map((chip) => (
-        <span key={String(chip.field)} className="filter-chip">
-          <span className="filter-chip-label">{chip.label}</span>
-          <button
-            type="button"
-            className="filter-chip-x"
-            aria-label={t("filter.removeAria", { label: chip.label })}
-            title={t("filter.removeAria", { label: chip.label })}
-            onClick={() => f.clearField(chip.field)}
-          >
-            ✕
-          </button>
-        </span>
+        <FilterChip
+          key={String(chip.field)}
+          label={chip.label}
+          onClear={() => f.clearField(chip.field)}
+        />
       ))}
       <button
         type="button"
         className="link filter-summary-clear"
         title={t("filter.clearAll")}
-        onClick={() => f.clearAll()}
+        onClick={() => {
+          f.clearAll();
+          onClearAll?.();
+        }}
       >
         {t("filter.clearAll")}
       </button>
     </div>
+  );
+}
+
+/** One removable chip: its label, and a ✕ that resets what it names. */
+export function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
+  const t = useT();
+  return (
+    <span className="filter-chip">
+      <span className="filter-chip-label">{label}</span>
+      <button
+        type="button"
+        className="filter-chip-x"
+        aria-label={t("filter.removeAria", { label })}
+        title={t("filter.removeAria", { label })}
+        onClick={onClear}
+      >
+        ✕
+      </button>
+    </span>
   );
 }

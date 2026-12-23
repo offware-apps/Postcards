@@ -28,7 +28,7 @@ export function formatInt(n: number, locale = activeLocale): string {
  */
 export function countryFlag(iso2: string): string {
   // "ZZ" is the ISO user-assigned code Postcards uses for places outside any
-  // country (open ocean, world moments); it has no flag, so show a pin.
+  // country (open ocean, the moments an older version saved); it has no flag, so show a pin.
   if (iso2.toUpperCase() === "ZZ") return "📍";
   return iso2
     .toUpperCase()

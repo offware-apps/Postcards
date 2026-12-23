@@ -20,7 +20,7 @@ function editTrip(date: string, stopDates?: (string | null)[], before?: () => vo
     note: null,
     addedAt: "2024-03-01T00:00:00.000Z",
   };
-  const updateTrip = vi.fn(async () => {});
+  const updateTrip = vi.fn(async () => true);
   useTrips.setState({ trips: [trip], updateTrip });
   useVisits.setState({ visits: [] });
   render(<TripComposer tripId="t1" onClose={() => {}} />);

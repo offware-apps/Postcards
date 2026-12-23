@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { getReferenceData } from "../../lib/reference/referenceData";
 import { StoryMap } from "./StoryMap";
 import { useStories } from "../../lib/store/useStories";
-import { useTrips } from "../../lib/store/useTrips";
+import { usePortableLoaded } from "../../lib/store/portable";
 import { useToast } from "../../lib/store/useToast";
 import { useUi } from "../../lib/store/useUi";
 import { registerEscape } from "../../lib/store/escapeStack";
@@ -362,8 +362,11 @@ export function JournalScreen() {
   const stories = useStories((s) => s.stories);
   const removeStory = useStories((s) => s.removeStory);
   const restoreStory = useStories((s) => s.restoreStory);
-  const trips = useTrips((s) => s.trips);
   const showToast = useToast((s) => s.show);
+  // The journal export reads only the stories, but waits, like every export,
+  // for the startup read of all three stores (usePortableLoaded): a story
+  // saved before the stories read would export without the stored ones.
+  const portableLoaded = usePortableLoaded();
 
   // Publish mode (shareable travel-blog site) — opened from the toolbar.
   const [publishOpen, setPublishOpen] = useState(false);
@@ -621,22 +624,23 @@ export function JournalScreen() {
           <button
             className="btn-ghost"
             type="button"
-            title={t("journal.exportMd")}
+            title={portableLoaded ? t("journal.exportMd") : t("app.loading")}
+            disabled={!portableLoaded}
             onClick={() => void exportMd()}
           >
             {t("journal.exportMd")}
           </button>
         )}
-        {(stories.length > 0 || trips.length > 0) && (
-          <button
-            className="btn-ghost"
-            type="button"
-            title={t("journal.publishSite")}
-            onClick={() => setPublishOpen(true)}
-          >
-            🌍 {t("journal.publishSite")}
-          </button>
-        )}
+        {/* Publish's only door, always open: PublishScreen says so itself when
+            there is nothing to publish yet. */}
+        <button
+          className="btn-ghost"
+          type="button"
+          title={t("journal.publishSite")}
+          onClick={() => setPublishOpen(true)}
+        >
+          🌍 {t("journal.publishSite")}
+        </button>
       </div>
 
       {publishOpen && (

@@ -28,7 +28,6 @@ import {
   BookIcon,
   GearIcon,
   InfoIcon,
-  StarIcon,
 } from "../ui/icons";
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useInstallPrompt } from "../lib/hooks/useInstallPrompt";
@@ -45,8 +44,8 @@ const MapScreen = lazy(() =>
 // The new address's half of a move (lib/moved), needed only on a handoff load.
 const HandoffReceiver = lazy(() => import("../features/moved/HandoffReceiver"));
 
-// Five sections, all visible — no overflow menu. Passport and Moments are views
-// inside Places now (they're collections of places, not destinations of their own).
+// Five sections, all visible — no overflow menu. Passport is a view inside Places
+// now (a collection of places, not a destination of its own).
 const TABS: { id: Tab; label: MessageKey; keys: string[]; Icon: () => JSX.Element }[] = [
   { id: "map", label: "nav.map", keys: ["1", "m"], Icon: MapIcon },
   { id: "places", label: "nav.places", keys: ["2", "p"], Icon: ListIcon },
@@ -233,14 +232,9 @@ export function App() {
         e.preventDefault();
         return;
       }
-      // Passport & Moments moved into Places — their old shortcuts still work.
+      // Passport moved into Places — its old shortcut still works.
       if (e.key.toLowerCase() === "f") {
         useUi.getState().openPlaces("passport");
-        e.preventDefault();
-        return;
-      }
-      if (e.key.toLowerCase() === "x") {
-        useUi.getState().openPlaces("moments");
         e.preventDefault();
         return;
       }
@@ -380,19 +374,6 @@ export function App() {
                   ⬇ <span aria-hidden>{t("topbar.install")}</span>
                 </button>
               )}
-              <a
-                className="topbar-about topbar-star"
-                href="https://github.com/offware-apps/Postcards"
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t("topbar.githubStar")}
-                aria-label={t("topbar.githubStar")}
-              >
-                <span className="star-glyph" aria-hidden>
-                  <StarIcon />
-                </span>
-                <span>{t("topbar.github")}</span>
-              </a>
               <button
                 type="button"
                 className="topbar-about"

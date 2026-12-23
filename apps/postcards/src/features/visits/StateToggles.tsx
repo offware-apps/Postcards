@@ -29,9 +29,11 @@ export function StateToggles({
   const toggleVisit = useVisits((s) => s.toggleVisit);
   const toggleWish = useVisits((s) => s.toggleWish);
   const toggleFavorite = useVisits((s) => s.toggleFavorite);
-  const addVisit = useVisits((s) => s.addVisit);
   const restoreVisit = useVisits((s) => s.restoreVisit);
   const show = useToast((s) => s.show);
+  // Until the startup read has loaded the visits, a tap would act on a list
+  // that does not show the stored records yet: offer none.
+  const loaded = useVisits((s) => s.loaded);
 
   const been = rec?.status === "visited";
   const want = rec?.status === "wishlist";
@@ -55,11 +57,8 @@ export function StateToggles({
     if (prev?.status === "wishlist")
       show(t("places.row.removedToast", { name: place.name }), () => restoreVisit(prev));
   }
-  async function onFav() {
-    if (!findByPlace(useVisits.getState().visits, place)) {
-      await addVisit({ place, status: "wishlist" });
-    }
-    await toggleFavorite(place);
+  function onFav() {
+    void toggleFavorite(place);
   }
 
   // A country is never "visited" by itself — you visit a country by visiting a
@@ -72,8 +71,9 @@ export function StateToggles({
   const showFav = been || fav;
   // A country counted visited via a city inside it (derivedVisited, no explicit
   // record) suppresses all three buttons — don't render an empty, labelled group
-  // (a dead screen-reader stop + a gap next to its "✓ Visited" chip).
-  if (!showBeen && !showWant && !showFav) return null;
+  // (a dead screen-reader stop + a gap next to its "✓ Visited" chip). So does
+  // the startup read still running (`loaded` false).
+  if (!loaded || (!showBeen && !showWant && !showFav)) return null;
   const beenLabel = been
     ? t("states.removeFromVisited", { name: place.name })
     : t("places.row.markVisitedAria", { name: place.name });

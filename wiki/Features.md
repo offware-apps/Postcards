@@ -20,19 +20,19 @@ seam) see [Architecture](Architecture.md); for the portable file shape see the
 ## Navigation & shell
 
 The app is one screen with a persistent shell: a **top bar** (brand → map, a global place
-[search](#places), the online/offline chip, an optional PWA **Install** button, a GitHub star link,
-a **How it works** modal, and **Settings**) and a **bottom nav** of five sections:
+[search](#places), the online/offline chip, an optional PWA **Install** button, a **How it works**
+modal ending on a link to the source code, and **Settings**) and a **bottom nav** of five sections:
 
 | Section | Shortcut | What it is |
 |---------|----------|------------|
 | **Map** | `1` / `m` | The world map + in-view list |
-| **Places** | `2` / `p` | Your visited/wishlist/favorite places, monuments, countries, Moments, Passport |
+| **Places** | `2` / `p` | Your visited/wishlist/favorite places, monuments, countries, Photos, Passport |
 | **Trips** | `3` / `t` | The travel log |
 | **Journal** | `4` / `j` | Your travel blog |
 | **Stats** | `5` / `s` | Coverage & records |
 
 Extra keyboard shortcuts: `/` focuses map search, `?` opens the shortcuts help, `f` jumps to the
-Passport, `x` to Moments, and `Escape`/the phone **Back** gesture retraces your own steps (closing
+Passport, and `Escape`/the phone **Back** gesture retraces your own steps (closing
 an open dialog first, then walking the app's history) instead of quitting. Focus is moved to the
 main region on every tab/page change, and there's a skip-to-content link — part of the WCAG 2.1 AA
 commitment.
@@ -65,9 +65,11 @@ kinds** share one record shape (`PlaceRef` in the [schema](Architecture.md#the-z
 **Favorite ♥**, each a single tap with no menus. Want is offered only until you've been; Favorite
 only once you've been. Removing a visit shows an undo toast that restores just that one record.
 
-The **Places** screen has view tabs — **Visited**, **Favorites** (appears once you star anything),
-**Wishlist**, **Monuments**, **Countries** — plus a separate cluster for the **✨ Moments** and
-**🛂 Passport** collections. Visited places can be filtered by name and by year; long lists page in
+The **Places** screen picks a kind (**Cities**, **Monuments**, **Stations**, **Airports**,
+**Countries**) and a status (**Visited**, **Wishlist**, **Favorites**, **Not visited**) in its
+**Filter** panel, each choice shown as a removable chip beside the Filter button, plus a separate
+cluster for the **📷 Photos** and **🛂 Passport** collections; tapping an open collection again goes
+back to the list. Visited places can be filtered by name and by year; long lists page in
 steps of 100. The Countries view is a full checklist (yours sorted first) with a UN-member /
 all-territories [scope toggle](#coverage--statistics). A **place detail page** (opened from any
 row) gathers reference facts, your visit date & note, its [photo gallery](#photo-galleries), nearby
@@ -125,12 +127,13 @@ it; the selected row exposes a 📖 guide button and the state toggles.
 
 The **Stats** screen turns your log into "how much of the world?":
 
-- **Coverage hero** — a ring of countries visited / world total, with a floor so a real visit never
-  reads a discouraging 0%. A **country-scope toggle** switches the denominator between all
+- **Coverage bars** — countries visited / world total, and cities visited / every city in the
+  gazetteer, each with a floor so a real visit never reads a discouraging 0%. A **country-scope toggle** switches the denominator between all
   countries & territories and UN members only, and is respected everywhere (stats, passport, poster).
 - **Continent constellation** — a lit dot per continent touched (Antarctica earns a dot only once
   visited), plus a per-continent progress grid (visited / total, %).
-- **KPI pills** — cities, airports (shown once you have one), and monuments visited.
+- **KPI pills** — big cities, megacities, stations, airports and monuments visited, each shown
+  once you have one; the countries and cities counts are the two bars above them.
 - **Records** — fun superlatives across visited cities: northernmost & southernmost, biggest by
   population, first and latest visit by date. City records fly the map when tapped.
 - **Travel totals** — trips, total distance, and a by-mode breakdown (mirrors the [Trips](#trips--boarding-pass-import) screen).
@@ -197,28 +200,6 @@ own small photo gallery.
 
 Stories are personal data, sanitized and stored on-device in the same portable file as everything
 else.
-
----
-
-## Moments
-
-`src/features/experiences` · spec [`008`](../specs/008-moments)
-
-A curated list of **once-in-a-lifetime world experiences** you live somewhere rather than places you
-own on a map — see the northern lights, cross the equator, stand before the Pyramids. Each moment
-has an emoji, a name, and a one-line hint; a running **"X of Y lived"** tally sits at the top.
-
-- Check off the ones you've lived with the same **Been ✓** control used everywhere.
-- Each moment links to a few **real anchor places** where it happens (Tromsø, Fairbanks, Reykjavík
-  for the aurora), shown as flag chips; tapping one flies the map there and marks nothing.
-- Moments are grouped by their home **continent → country** (read from the primary anchor's country
-  code); borderless ones sit under "Across the world".
-
-The bundled starter list (`public/reference/experiences.json`) is an **aggregate**: only the short
-name/hint/emoji are app-authored; anchor coordinates come from Wikidata (CC0) / GeoNames, and the
-concepts are attributed to UNESCO / Wikivoyage, each with per-item provenance. Each moment is stored
-as a neutral **`custom`** record carrying the `ZZ` code, so it rides along in your backup but never
-counts toward country statistics. Lives as a view inside [Places](#places).
 
 ---
 

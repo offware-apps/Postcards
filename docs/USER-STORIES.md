@@ -77,10 +77,16 @@ must not lag on a phone.
 - ✅ **B3 — Lower the marker cap.** Default is now **25 on mobile / 100 on desktop**
   (was 250), and the Settings picker offers 25/50/100/200/400. Marked places are
   kept first, so the cap only ever thins browse markers, never your own. _(60a8367)_
-- ✅ **B4 — "Show all visited" vs "optimize".** Settings → Map → **"Show one city per
-  area"**: OFF shows every visited city; ON collapses each area (country +
-  subdivision) to its most-populous visited city — favourites and custom points
-  always survive. A dense map stays fast and readable; the data is untouched.
+  _(Later: the default is 100 for everyone and a value chosen in Settings is kept;
+  the white unvisited-city dots take a quarter of this cap, so 25 at a cap of 100;
+  airports, stations and monuments keep the whole cap.)_
+- ✅ **B4 — "Show all visited" vs "optimize".** Settings → Optimisation → **"Your
+  markers"**, one choice of three: **"Every place, even zoomed out"** keeps a flag
+  on every visited city at every zoom; **"Hide overlaps when zoomed out"** drops
+  the flags that would cover each other; **"One city per area"** collapses each
+  area (country + subdivision) to its most-populous visited city — favourites and
+  custom points always survive. A dense map stays fast and readable; the data is
+  untouched.
 - ✅ **B5 — Airport visit counts.** The Trips screen shows a **"Busiest airports"**
   roll-up: every airport you've been to, ranked by how many times it appears across
   your trips (each flight leg touching it counts) plus any explicit airport visit —

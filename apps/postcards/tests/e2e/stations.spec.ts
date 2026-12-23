@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { gotoTab } from "./nav-helper";
+import { gotoTab, pickPlaces } from "./nav-helper";
 
 // Spec 021, US1 — find and mark a railway station VISITED, fully offline, from the
 // bundled Trainline dataset. Zero network egress. ("Lyon Part-Dieu" is a stable,
@@ -43,9 +43,9 @@ test("offline: search a station, mark it visited, zero external requests", async
   expect(external, `station flow external requests: ${external.join(", ")}`).toEqual([]);
 });
 
-// Spec 021, US2/US3 — a logged station flows through to the totals strip (its own
-// counter), the map's Stations mode, and the Places browse kind.
-test("a visited station surfaces in the strip, map mode, and Places browse", async ({
+// Spec 021, US2/US3 — a logged station flows through to the map's Stations mode
+// and the Places browse kind.
+test("a visited station surfaces in map mode and the Places browse", async ({
   page,
 }: {
   page: Page;
@@ -66,16 +66,13 @@ test("a visited station surfaces in the strip, map mode, and Places browse", asy
   await page.getByRole("button", { name: "Mark Lyon Part-Dieu visited" }).first().click();
   await page.keyboard.press("Escape");
 
-  // Totals strip gains a stations counter.
-  await expect(page.locator(".stat-strip")).toContainText("stations");
-
   // The map's Stations mode heads its in-view list accordingly.
   await page.locator(".map-mode").getByRole("button", { name: "Stations" }).click();
   await expect(page.getByText("Stations in view")).toBeVisible();
 
   // Places browses the world of stations by kind; search narrows the (large) set.
   await gotoTab(page, "Places");
-  await page.getByRole("group", { name: /kind/i }).getByRole("button", { name: "Stations" }).click();
+  await pickPlaces(page, { kind: "Stations" });
   await page.getByRole("searchbox").fill("Part-Dieu");
   await expect(page.getByText("Lyon Part-Dieu").first()).toBeVisible();
 });
@@ -130,6 +127,7 @@ test("Settings: choosing 'None' unloads station data", async ({ page }: { page: 
 
   // Switch the railway-station source to None in Settings.
   await page.getByRole("button", { name: "Settings" }).click();
+  await page.locator(".settings-fold > summary", { hasText: "Places" }).click();
   await page.getByLabel("Railway stations").selectOption("none");
 
   // Back on the map, the station is gone from search (data unloaded, no reload).

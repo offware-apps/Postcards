@@ -14,7 +14,7 @@
 
 import { canonicalJson, gcTombstones, mergeById, type SyncSnapshot } from "./merge";
 import type { Story, Trip, Visit } from "../schema/models";
-import { MAX_PHOTOS_PER_VISIT, placeKey } from "../schema/helpers";
+import { groupByPlace, joinPlace, stampDeletion } from "../schema/helpers";
 import { GitHubTarget, GitPushConflictError } from "../publish/gitTarget";
 
 /** The three synced collections, each as a records+tombstones snapshot. */
@@ -140,32 +140,22 @@ const ts = <R extends { updatedAt?: string; addedAt: string }>(r: R): string => 
 /**
  * One visit per place (FR-015), across devices too: two devices that marked the
  * same place before syncing hold two visitIds for it, which a merge by id keeps
- * both of. Keep the newest (ties by visitId, so every device picks the same one),
- * join the others' photos onto it, and tombstone the others as of their own
- * stamp so they stay deleted wherever they are still held.
+ * both of. Join them into the newest (joinPlace), and tombstone the others as an
+ * unmark does (stampDeletion), so they stay deleted wherever they are still
+ * held: a tombstone as of a replaced record's own stamp, older than the horizon,
+ * would be retired by this same run (gcAll) and let another device's copy back.
+ * An edit made elsewhere to a replaced record, not yet synced, loses to it; the
+ * join already holds that record as this device had it.
  */
 function onePerPlace(snap: SyncSnapshot<Visit>): SyncSnapshot<Visit> {
-  const byPlace = new Map<string, Visit[]>();
-  for (const v of snap.records) {
-    const k = placeKey(v.place);
-    byPlace.set(k, [...(byPlace.get(k) ?? []), v]);
-  }
+  const byPlace = groupByPlace(snap.records);
   if (byPlace.size === snap.records.length) return snap;
   const records: Visit[] = [];
   const tombstones = [...snap.tombstones];
   for (const group of byPlace.values()) {
-    group.sort((a, b) => ts(b).localeCompare(ts(a)) || a.visitId.localeCompare(b.visitId));
-    const [kept, ...rest] = group as [Visit, ...Visit[]];
-    if (!rest.length) {
-      records.push(kept);
-      continue;
-    }
-    const photos = [...(kept.photos ?? [])];
-    for (const v of rest) {
-      for (const p of v.photos ?? []) if (!photos.some((q) => q.src === p.src)) photos.push(p);
-      tombstones.push({ id: v.visitId, deletedAt: ts(v) });
-    }
-    records.push(photos.length ? { ...kept, photos: photos.slice(0, MAX_PHOTOS_PER_VISIT) } : kept);
+    const { joined, others } = joinPlace(group);
+    records.push(joined);
+    for (const v of others) tombstones.push({ id: v.visitId, deletedAt: stampDeletion(v) });
   }
   records.sort((x, y) => x.visitId.localeCompare(y.visitId));
   tombstones.sort((x, y) => x.id.localeCompare(y.id));

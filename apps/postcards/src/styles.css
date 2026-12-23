@@ -15,6 +15,9 @@
   --visited: #157a3a;
   --visited-soft: #e7f4ea;
   --danger: #c2410c;
+  /* Text on a --danger fill: white on the light theme's dark orange, near-black
+     on the dark theme's light orange (white there reads at 2.3:1). */
+  --danger-ink: #ffffff;
   --radius: 13px;
   --radius-sm: 9px;
   --radius-lg: 18px;
@@ -61,6 +64,7 @@
     --visited: #4ade80;
     --visited-soft: #16261c;
     --danger: #f2915a;
+    --danger-ink: #17181c;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px -8px rgba(0, 0, 0, 0.55);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     /* Semantic tokens, brightened so they read on dark surfaces. */
@@ -91,6 +95,7 @@
   --visited: #4ade80;
   --visited-soft: #16261c;
   --danger: #f2915a;
+  --danger-ink: #17181c;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px -8px rgba(0, 0, 0, 0.55);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   /* Semantic tokens, brightened so they read on dark surfaces. */
@@ -139,6 +144,25 @@ body {
      bottom bar off-screen — with body scroll locked, that can't happen. */
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+/* Android Chrome paints a translucent box over a tapped control. The pressed
+   look below replaces it. Every hover look sits in a hover media block, so a
+   tap on a touch screen leaves none stuck on. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A control dims while a finger is on it. Disabled ones stay still. */
+:where(button, a[href], [role="button"], [role="option"], summary, .storymap-pin):active:not(:disabled) {
+  opacity: 0.6;
+}
+
+/* Holding a control or the tab bar selects no label and opens no copy menu. */
+:where(button, [role="button"], [role="option"], summary, .bottom-nav) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 body {
@@ -196,16 +220,20 @@ button {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
-  text-decoration: none; /* the ⭐ GitHub link is a pill, not an underlined link */
 }
 .topbar-about svg {
   width: 16px;
   height: 16px;
 }
-.topbar-about:hover,
 .topbar-about:focus-visible {
   color: var(--accent);
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .topbar-about:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
 }
 h1.brand {
   margin: 0;
@@ -391,9 +419,13 @@ h1.brand {
   border-radius: 999px;
   background: var(--border-strong);
 }
-.pane-divider:hover::after,
 .pane-divider:focus-visible::after {
   background: var(--accent);
+}
+@media (hover: hover) {
+  .pane-divider:hover::after {
+    background: var(--accent);
+  }
 }
 
 /* Continent legend (colors match the map fills) */.legend-dot {
@@ -540,10 +572,15 @@ h1.brand {
   font-size: 12.5px;
   font-weight: 600;
 }
-.conn-toggle:hover,
 .conn-toggle:focus-visible {
   color: var(--accent);
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .conn-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
 }
 .conn-online .dot {
   color: #16a34a;
@@ -683,9 +720,11 @@ h1.brand {
   font-size: 13px;
   border-radius: 999px;
 }
-.search-clear:hover {
-  color: var(--text);
-  background: var(--bg-sub);
+@media (hover: hover) {
+  .search-clear:hover {
+    color: var(--text);
+    background: var(--bg-sub);
+  }
 }
 .results {
   position: absolute;
@@ -719,12 +758,16 @@ h1.brand {
   color: var(--text);
   cursor: pointer;
 }
-.results li button:hover,
 .results li button:focus-visible,
-.results div button:hover,
-.results div button:focus-visible,
-.results li[role="option"]:hover {
+.results div button:focus-visible {
   background: var(--bg-sub);
+}
+@media (hover: hover) {
+  .results li button:hover,
+  .results div button:hover,
+  .results li[role="option"]:hover {
+    background: var(--bg-sub);
+  }
 }
 /* The global search splits each row into TWO cells — the first shows the
    place, the trailing chip logs it — so browsing can never accidentally mark
@@ -1074,9 +1117,6 @@ h1.brand {
 .ss-been {
   color: var(--stat-been);
 }
-.ss-air {
-  color: var(--stat-air);
-}
 .ss-want {
   color: var(--stat-want);
 }
@@ -1205,8 +1245,10 @@ h1.brand {
 .lightbox-nav.next {
   right: 6px;
 }
-.lightbox-nav:hover {
-  background: rgba(20, 22, 28, 0.92);
+@media (hover: hover) {
+  .lightbox-nav:hover {
+    background: rgba(20, 22, 28, 0.92);
+  }
 }
 .lightbox-panel {
   width: min(680px, 100%);
@@ -1437,9 +1479,11 @@ h1.brand {
   font-size: 11px;
   cursor: pointer;
 }
-.filter-chip-x:hover {
-  background: var(--border);
-  color: var(--text);
+@media (hover: hover) {
+  .filter-chip-x:hover {
+    background: var(--border);
+    color: var(--text);
+  }
 }
 .filter-summary-clear {
   padding: 2px 4px;
@@ -1568,8 +1612,10 @@ h1.brand {
   height: 10px;
   border-radius: 999px;
 }
-.stat-bar:hover .bar span {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .stat-bar:hover .bar span {
+    filter: brightness(1.08);
+  }
 }
 /* Continent constellation, sitting under the headline bars. */
 .stats-continents {
@@ -1682,8 +1728,10 @@ h1.brand {
   border-radius: var(--radius-sm);
   color: var(--text);
 }
-.kpi:hover {
-  border-color: var(--accent);
+@media (hover: hover) {
+  .kpi:hover {
+    border-color: var(--accent);
+  }
 }
 .kpi-num {
   font-weight: 600;
@@ -1705,20 +1753,9 @@ h1.brand {
   font-size: 12px;
   color: var(--muted);
 }
-/* The cities count is the headline number — full-width and large across the top
-   of the KPI grid, with the other tiles (countries, big/mega cities, monuments)
-   below it. */
-.kpi-hero {
-  grid-column: 1 / -1;
-  align-items: baseline;
-  flex-direction: row;
-  gap: 8px;
-}
-.kpi-hero .kpi-num {
-  font-size: clamp(2.6rem, 13vw, 3.4rem);
-}
-.kpi-hero .kpi-label {
-  font-size: 14px;
+/* No big cities, stations, airports or monuments yet: no empty row. */
+.kpi-row:empty {
+  display: none;
 }
 .country-card {
   background: var(--surface);
@@ -1768,9 +1805,11 @@ h1.brand {
   color: var(--accent);
   font-weight: 600;
 }
-.country-body .country-open-page:hover {
-  text-decoration: underline;
-  color: var(--accent);
+@media (hover: hover) {
+  .country-body .country-open-page:hover {
+    text-decoration: underline;
+    color: var(--accent);
+  }
 }
 .country-caret {
   grid-area: caret;
@@ -1857,9 +1896,13 @@ h1.brand {
   border-radius: var(--radius-sm);
   transition: border-color 0.12s ease;
 }
-.country-cov-map:hover svg,
 .country-cov-map:focus-visible svg {
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .country-cov-map:hover svg {
+    border-color: var(--accent);
+  }
 }
 .country-cov-map:focus-visible {
   outline: none;
@@ -1937,9 +1980,13 @@ h1.brand {
   color: inherit;
   text-align: left;
 }
-.metric-btn:hover,
 .metric-btn:focus-visible {
   background: var(--bg-sub);
+}
+@media (hover: hover) {
+  .metric-btn:hover {
+    background: var(--bg-sub);
+  }
 }
 /* Tier metrics in rows: the three city tiers on one line, regions + sites on the
    next. Each cell grows to fill its row; a narrow cell stacks its label over its
@@ -2035,8 +2082,10 @@ h1.brand {
   box-shadow: var(--shadow-sm);
   transition: transform 0.06s ease, filter 0.15s ease;
 }
-.btn:hover {
-  filter: brightness(1.12);
+@media (hover: hover) {
+  .btn:hover {
+    filter: brightness(1.12);
+  }
 }
 .btn:active {
   transform: translateY(1px);
@@ -2055,9 +2104,11 @@ h1.brand {
   font-weight: 600;
   transition: transform 0.06s ease, border-color 0.15s ease;
 }
-.btn-ghost:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+@media (hover: hover) {
+  .btn-ghost:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 .btn-ghost:active {
   transform: translateY(1px);
@@ -2159,15 +2210,17 @@ a.btn-ghost {
 }
 .btn-danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--danger-ink);
   border: 1px solid var(--danger);
   border-radius: var(--radius-sm);
   padding: 11px 16px;
   font-weight: 600;
   transition: transform 0.06s ease, filter 0.15s ease;
 }
-.btn-danger:hover {
-  filter: brightness(1.1);
+@media (hover: hover) {
+  .btn-danger:hover {
+    filter: brightness(1.1);
+  }
 }
 .btn-danger:active {
   transform: translateY(1px);
@@ -2352,8 +2405,10 @@ a.btn-ghost {
   font-weight: 700;
   cursor: pointer;
 }
-.update-banner-reload:hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .update-banner-reload:hover {
+    filter: brightness(1.08);
+  }
 }
 .update-banner-dismiss {
   background: none;
@@ -2384,8 +2439,10 @@ a.btn-ghost {
   border-radius: 999px;
   transition: color 0.12s ease, background 0.12s ease;
 }
-.segmented button:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .segmented button:hover {
+    color: var(--text);
+  }
 }
 .segmented button.seg-on {
   background: var(--surface);
@@ -2397,7 +2454,7 @@ a.btn-ghost {
   flex-wrap: wrap;
   border-radius: var(--radius);
 }
-/* Moments & Passport: destinations of their own, not list filters — an open
+/* Photos & Passport: destinations of their own, not list filters — an open
    (unfilled) cluster so they read differently from the view switcher. */
 .places-collections {
   background: transparent;
@@ -2408,27 +2465,6 @@ a.btn-ghost {
 }
 .places-filter {
   margin-bottom: 10px;
-}
-
-/* The two independent Places axes (kind × status, spec 018): each on its own row,
-   a short label + the reused segmented control. The controls keep the segmented
-   ≥44px touch targets; the label just names the axis for sighted users (the group
-   itself is aria-labelled). */
-.places-axes {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 4px 0 10px;
-}
-.places-axis {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.places-axis-label {
-  min-width: 44px;
-  font-weight: 600;
 }
 
 /* Fit-to-my-places button over the map */
@@ -2500,6 +2536,7 @@ a.btn-ghost {
   text-align: center;
 }
 .about-foot a,
+.about-version a,
 .guide-search a {
   color: var(--accent);
   font-weight: 600;
@@ -2545,10 +2582,15 @@ a.btn-ghost {
   text-decoration: none;
   color: var(--text);
 }
-.guide-links a:hover,
 .guide-links a:focus-visible {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+@media (hover: hover) {
+  .guide-links a:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 .guide-link-label {
   font-weight: 600;
@@ -2835,8 +2877,10 @@ a.btn-ghost {
   font-size: 15px;
   cursor: pointer;
 }
-.icon-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .icon-btn:hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
 }
 .icon-btn:disabled {
   opacity: 0.35;
@@ -2936,8 +2980,10 @@ a.btn-ghost {
   font-weight: 600;
   cursor: pointer;
 }
-.route-popup-add:hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .route-popup-add:hover {
+    filter: brightness(1.08);
+  }
 }
 .route-map-canvas .maplibregl-canvas {
   border-radius: var(--radius);
@@ -2969,8 +3015,10 @@ a.btn-ghost {
   color: var(--text);
   cursor: pointer;
 }
-.myplaces-pick:hover {
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .myplaces-pick:hover {
+    border-color: var(--border-strong);
+  }
 }
 .myplaces-name {
   flex: 1;
@@ -3063,10 +3111,15 @@ a.btn-ghost {
   color: var(--muted);
   font-size: 13px;
 }
-.picker-clear:hover,
 .picker-clear:focus-visible {
   background: var(--border);
   color: var(--text);
+}
+@media (hover: hover) {
+  .picker-clear:hover {
+    background: var(--border);
+    color: var(--text);
+  }
 }
 
 /* Tablet: give the reading column and the map a bit more room. */
@@ -3206,9 +3259,13 @@ a.btn-ghost {
   padding: 0;
   border-radius: 8px;
 }
-.ss-item:hover .ss-label,
 .ss-item:focus-visible .ss-label {
   color: var(--accent);
+}
+@media (hover: hover) {
+  .ss-item:hover .ss-label {
+    color: var(--accent);
+  }
 }
 
 /* Subtle pop when a place flips to visited. */
@@ -3309,6 +3366,10 @@ a.btn-ghost {
   opacity: 0.45;
   filter: saturate(0.4);
 }
+/* It rests below the pressed look's 0.6, so it dims further rather than brightening. */
+.flag-locked:active {
+  opacity: 0.25;
+}
 
 /* Settings. */
 .settings-section {
@@ -3323,32 +3384,38 @@ a.btn-ghost {
   font-size: 15px;
   font-weight: 600;
 }
-/* Progressive disclosure for advanced/bulky settings (offline map packs, marker
-   cap) so the page reads light. Collapsed by default; the summary is a calm,
-   tappable row. */
-.settings-details {
-  margin-top: 8px;
+/* A folded Settings section (SettingsFold): its heading is a full-width,
+   tappable row that opens it. */
+.settings-fold {
   border-top: 1px solid var(--border, rgba(128, 128, 128, 0.25));
-  padding-top: 8px;
 }
-.settings-details > summary {
+.settings-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   cursor: pointer;
   list-style: none;
-  color: var(--accent, inherit);
-  font-size: 13px;
-  padding: 4px 0;
-  user-select: none;
 }
-.settings-details > summary::-webkit-details-marker {
+.settings-fold > summary::-webkit-details-marker {
   display: none;
 }
-.settings-details > summary::before {
-  content: "▸ ";
+.settings-fold > summary::before {
+  content: "▸";
   display: inline-block;
+  color: var(--muted);
   transition: transform 0.15s ease;
 }
-.settings-details[open] > summary::before {
-  content: "▾ ";
+.settings-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+.settings-fold > summary h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.settings-fold[open] {
+  padding-bottom: 12px;
 }
 /* Device sync (spec 013): keep the button and the last-synced note on one baseline. */
 .sync-actions {
@@ -3652,11 +3719,15 @@ textarea.select {
   padding-right: 12px;
   cursor: text;
 }
-.select:hover,
-.sort-select:hover,
 .select:focus-visible,
 .sort-select:focus-visible {
   border-color: var(--accent);
+}
+@media (hover: hover) {
+  .select:hover,
+  .sort-select:hover {
+    border-color: var(--accent);
+  }
 }
 
 /* ===== Journal (mini travel blog) ===== */
@@ -3787,8 +3858,10 @@ textarea.select {
   stroke: var(--surface);
   stroke-width: 1.6;
 }
-.storymap-pin:hover .storymap-pin-dot {
-  fill: var(--text);
+@media (hover: hover) {
+  .storymap-pin:hover .storymap-pin-dot {
+    fill: var(--text);
+  }
 }
 .storymap-pin-count {
   fill: #fff;
@@ -3980,9 +4053,11 @@ textarea.select {
   font-size: 11px;
   cursor: pointer;
 }
-.story-tag-x:hover {
-  background: var(--border);
-  color: var(--text);
+@media (hover: hover) {
+  .story-tag-x:hover {
+    background: var(--border);
+    color: var(--text);
+  }
 }
 .story-tag-presets {
   display: flex;
@@ -4008,9 +4083,11 @@ textarea.select {
   font-size: 12px;
   cursor: pointer;
 }
-.journal-tag-chip:hover {
-  border-color: var(--accent);
-  color: var(--text);
+@media (hover: hover) {
+  .journal-tag-chip:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
 }
 .journal-textarea {
   height: auto;
@@ -4065,8 +4142,10 @@ textarea.select {
   font-weight: 600;
   color: var(--text);
 }
-.country-open:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .country-open:hover {
+    color: var(--accent);
+  }
 }
 .flag-grid li {
   display: contents;
@@ -4075,8 +4154,10 @@ textarea.select {
   width: 100%;
   font: inherit;
 }
-.flag-grid button.flag-card:hover {
-  border-color: var(--accent);
+@media (hover: hover) {
+  .flag-grid button.flag-card:hover {
+    border-color: var(--accent);
+  }
 }
 
 /* Install-app button: accent so it reads as the primary topbar action. */
@@ -4325,19 +4406,13 @@ button.brand {
   letter-spacing: -0.02em;
   cursor: pointer;
 }
-button.brand:hover,
 button.brand:focus-visible {
   color: var(--accent);
 }
-
-/* GitHub link: the yellow star reads as "go star it". The glyph stays visible
-   even when narrow-screen rules hide the action labels — without this the
-   button collapsed to an empty pill. */
-.topbar-star .star-glyph {
-  display: inline-flex;
-  color: #f5b301;
-  font-size: 15px;
-  line-height: 1;
+@media (hover: hover) {
+  button.brand:hover {
+    color: var(--accent);
+  }
 }
 
 /* Desktop top bar order: brand · tabs (left) · search (right) · actions.
@@ -4423,9 +4498,13 @@ button.brand:focus-visible {
   cursor: pointer;
   border-radius: var(--radius-sm);
 }
-.map-popup-main:hover,
 .map-popup-main:focus-visible {
   background: var(--bg-sub);
+}
+@media (hover: hover) {
+  .map-popup-main:hover {
+    background: var(--bg-sub);
+  }
 }
 .map-popup-main em {
   display: block;
@@ -4506,8 +4585,10 @@ button.brand:focus-visible {
   font-size: 13.5px;
   padding: 8px 12px;
 }
-.guide-full-section summary:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .guide-full-section summary:hover {
+    color: var(--accent);
+  }
 }
 .guide-full-section[open] > summary {
   border-bottom: 1px solid var(--border);
@@ -4520,83 +4601,6 @@ button.brand:focus-visible {
 }
 .guide-full > .guide-cite {
   margin: 4px 0 0;
-}
-
-/* Moments: each links to the real places where it happens. */
-.moment-row {
-  align-items: flex-start;
-}
-.moment-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  /* Name + hint and the place chip(s) flow on ONE line, wrapping only when the
-     row runs out of room (was a hard column break that pushed chips below). */
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-}
-.moment-main > .city-line {
-  width: auto;
-  flex: 0 1 auto;
-  /* A moment's TITLE is a sentence ("Stand before the Pyramids"), not a place
-     name — let it and its hint wrap onto more lines rather than truncate to
-     "Stand before the Pyram…". Overrides the dense single-line city-row look. */
-  flex-wrap: wrap;
-}
-.moment-main .city-line .city-name {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-}
-.moment-main .city-line .city-sub {
-  /* Keep the hint at its own size (don't squeeze it to nothing) so it stays
-     readable, flowing after the title or wrapping just below it. */
-  flex: 0 1 auto;
-  white-space: normal;
-  overflow: visible;
-}
-.moment-spots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.moment-spot {
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  max-width: 100%;
-}
-.moment-spot:hover,
-.moment-spot:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* Moments grouped by home: a continent section, then a flag'd country sub-header,
-   then the ordinary moment rows. Headings are quiet so the rows stay the focus. */
-.moment-continent {
-  margin-top: 14px;
-}
-.moment-continent-head {
-  margin: 0 0 2px;
-  font-size: 15px;
-}
-.moment-country-group {
-  margin-top: 6px;
-}
-.moment-country {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 2px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.moment-country .flag {
-  font-size: 15px;
 }
 
 /* Settings: a simple checkbox row. */
@@ -4815,8 +4819,10 @@ button.brand:focus-visible {
   border-color: var(--border-strong);
   font-weight: 700;
 }
-.journal-cal-day:hover {
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .journal-cal-day:hover {
+    border-color: var(--border-strong);
+  }
 }
 .journal-cal-num {
   line-height: 1.1;
@@ -4990,15 +4996,6 @@ button.brand:focus-visible {
   .places-filter-row {
     margin: 4px 0;
   }
-  /* Clamp the always-on Moments/Monuments intro to two lines so the first row
-     isn't pushed below the fold (the full text still reads on desktop). */
-  .places-intro {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
 }
 
 /* ---- Publish mode (shareable travel-blog site) ---- */
@@ -5171,9 +5168,13 @@ button.brand:focus-visible {
   cursor: pointer;
   padding: 6px 8px;
 }
-.intro-skip:hover,
 .intro-skip:focus-visible {
   color: #eaf0ff;
+}
+@media (hover: hover) {
+  .intro-skip:hover {
+    color: #eaf0ff;
+  }
 }
 .intro-hero {
   filter: drop-shadow(0 14px 44px rgba(70, 130, 245, 0.4));
@@ -5316,8 +5317,10 @@ button.brand:focus-visible {
   color: #f2f6ff;
   box-shadow: 0 1px 6px rgba(40, 70, 160, 0.4);
 }
-.intro-seg-btn:not(.is-on):hover {
-  color: #eaf0ff;
+@media (hover: hover) {
+  .intro-seg-btn:not(.is-on):hover {
+    color: #eaf0ff;
+  }
 }
 .intro-more {
   margin: 2px 0 0;
@@ -5336,8 +5339,10 @@ button.brand:focus-visible {
   cursor: pointer;
   box-shadow: 0 10px 30px rgba(120, 160, 255, 0.35);
 }
-.intro-start:hover {
-  filter: brightness(1.04);
+@media (hover: hover) {
+  .intro-start:hover {
+    filter: brightness(1.04);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .intro {

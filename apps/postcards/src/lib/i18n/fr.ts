@@ -35,8 +35,6 @@ export const fr: Messages = {
   "topbar.goToMap": "Aller à la carte",
   "topbar.install": "Installer l'appli",
   "topbar.installAria": "Installer l'application",
-  "topbar.githubStar": "Mettre une étoile à Postcards sur GitHub",
-  "topbar.github": "GitHub",
   "topbar.howItWorks": "Comment ça marche",
   "topbar.settings": "Réglages",
 
@@ -63,15 +61,13 @@ export const fr: Messages = {
   "settings.title": "Réglages",
   "settings.appearance.title": "Apparence",
   "settings.android.title": "Application Android",
-  "settings.android.desc":
-    "Postcards existe aussi en application Android, téléchargée depuis GitHub. Vos lieux d'ici n'y passent pas d'eux-mêmes : exportez-les sous Vos données et importez le fichier dans l'application.",
+  "settings.android.desc": "Vos lieux n'y passent pas d'eux-mêmes : exportez-les sous Vos données, puis importez le fichier dans l'application.",
   "settings.android.link": "Obtenir l'application Android",
   "settings.android.linkTitle":
     "Télécharger l'application Android de Postcards (APK) depuis GitHub",
   "settings.offlineMode.title": "Mode hors ligne",
   "settings.offlineMode.toggle": "Entièrement hors ligne — aucune requête réseau",
-  "settings.offlineMode.desc":
-    "Fonctionne de façon totalement autonome. Prime sur tout ce qui figure sous Fonctions en ligne ci-dessous — la carte reste sur le fond hors ligne intégré et les guides ne se chargent jamais. Vos lieux et votre journal ne quittent de toute façon jamais cet appareil.",
+  "settings.offlineMode.desc": "Prime sur les fonctions en ligne ci-dessous : la carte reste sur son fond hors ligne et les guides ne se chargent jamais.",
   "settings.places.title": "Lieux",
   "settings.scope.title": "Ce qui compte comme un pays",
   "settings.scope.desc":
@@ -83,36 +79,25 @@ export const fr: Messages = {
   "settings.stations.desc.trainline":
     "~44 000 gares européennes issues de la base ouverte de Trainline (ODbL). Le seul jeu ouvert disponible sur cette version ; un jeu mondial (Wikidata/OSM) pourra être ajouté plus tard.",
   "settings.stations.desc.none": "Aucune gare n'est chargée — elles n'apparaîtront ni dans la recherche, ni sur la carte, ni dans les stats.",
-  "settings.map.advanced": "Plus d'options de carte et cartes hors ligne",
   "settings.optimize.title": "Optimisation",
-  "settings.optimize.intro": "Gardez la carte rapide et lisible même avec beaucoup de lieux marqués.",
-  "settings.optimize.markersDesc": "Moins de repères = défilement plus fluide sur téléphone.",
-  "settings.map.optimize": "Afficher une ville par région",
-  "settings.map.optimizeDesc":
-    "Garde la carte rapide : n'affiche que la plus grande ville visitée de chaque région. Vos favoris et vos lieux restent toujours affichés. Désactivez pour voir toutes les villes.",
-  "settings.map.showAll": "Tout afficher d'un coup",
-  "settings.map.showAllDesc":
-    "Voyez tous vos drapeaux visités et vos points « à visiter » ensemble, même dézoomé — parfait pour montrer à un ami partout où vous êtes allé. Les repères ne s'espacent plus.",
-  "settings.map.reduceWork": "Actualiser les repères seulement à l'arrêt de la carte",
-  "settings.map.reduceWorkDesc":
-    "Défilement plus fluide sur les téléphones lents : les points des villes non visitées se rafraîchissent une fois la carte immobile, plutôt qu'à chaque image. Vos propres lieux ne sont pas affectés.",
-  "settings.map.title": "Carte",
+  "settings.map.markers": "Vos repères",
+  "settings.map.markers.every": "Tous les lieux, même dézoomé",
+  "settings.map.markers.thin": "Masquer les chevauchements en vue éloignée",
+  "settings.map.markers.area": "Une ville par région",
+  "settings.map.title": "Cartes hors ligne",
   "settings.online.title": "Fonctions en ligne",
-  "settings.online.desc": "Tout ce qui utilise internet, au même endroit. N'activez que ce que vous voulez.",
   "settings.online.offlineNote": "Désactivé quand le mode hors ligne est activé — désactivez-le ci-dessus pour les utiliser.",
   "settings.detailedMap.toggle": "Utiliser la carte détaillée en ligne (OpenStreetMap)",
   "settings.detailedMap.maxMarkers": "Nombre maximal de repères à l'écran",
   "settings.detailedMap.unlimited": "Illimité",
-  "settings.offline.desc":
-    "Enregistrez la carte détaillée OpenStreetMap pour une utilisation hors ligne : téléchargez le monde entier ou une seule région, avec la taille réelle affichée d'emblée. Les paquets couvrent le zoom d'ensemble (pays, grandes villes) ; les zones au niveau des rues que vous parcourez en ligne sont conservées hors ligne automatiquement. Les tuiles proviennent d'OpenStreetMap et ne sont récupérées que lorsque vous appuyez sur Télécharger.",
+  "settings.offline.desc": "Enregistrez la carte OpenStreetMap au zoom d'ensemble, pays et grandes villes, pour l'utiliser hors ligne. Rien n'est téléchargé avant d'appuyer sur Télécharger.",
   "settings.offline.offlineNote": "Les téléchargements sont désactivés en mode hors ligne — désactivez-le pour enregistrer des cartes ou la liste complète des villes.",
   "settings.offline.tileMeta": "{tiles} tuiles · ≈{mb} Mo",
   "settings.offline.cappedSuffix": " (plafonné)",
   "settings.offline.savedSuffix": " · enregistré le {date}",
   "settings.offline.download": "Télécharger",
   "settings.offline.redownload": "Retélécharger",
-  "settings.offline.sizeNote":
-    "Les tailles sont des estimations (~18 Ko par tuile). Les tuiles restent dans le cache de votre navigateur pendant ~30 jours d'inactivité ; parcourir une zone sur la carte en ligne la garde aussi disponible hors ligne.",
+  "settings.offline.sizeNote": "Tailles estimées.",
   "settings.cities.title": "Liste mondiale des villes",
   "settings.cities.meta": "~17 Mo · ajoute ~125k villages et petites villes à la recherche",
   "settings.cities.download": "Télécharger",
@@ -135,8 +120,7 @@ export const fr: Messages = {
   "settings.offline.toast.reset": "Les caches de carte et les réglages d'affichage ont été réinitialisés.",
   "settings.guides.toggle": "Charger les aperçus des guides automatiquement en ligne",
   "settings.packs.title": "Packs de données communautaires",
-  "settings.packs.desc":
-    "Ajoutez un ensemble de lieux sous licence ouverte (POI, stations de métro, refuges…) partagé par n'importe qui. Collez un lien GitHub ou importez un fichier — un pack est une donnée inerte, validée et nettoyée, et ses lieux deviennent consultables et cartographiables. Retirer un pack ne touche jamais à votre journal.",
+  "settings.packs.desc": "Ajoutez un ensemble de lieux sous licence ouverte depuis un lien GitHub ou un fichier. Retirer un pack ne touche jamais à votre journal.",
   "settings.packs.urlLabel": "Lien GitHub vers un fichier de pack",
   "settings.packs.offlineNote": "L'ajout d'un pack via un lien est désactivé en mode hors ligne — importez plutôt un fichier de pack.",
   "settings.packs.add": "Ajouter",
@@ -148,11 +132,7 @@ export const fr: Messages = {
   "settings.packs.toast.removed": "« {name} » retiré.",
   "settings.packs.toast.failed": "Impossible d'ajouter ce pack de données.",
   "settings.publish.title": "Publier un site partageable",
-  "settings.publish.desc":
-    "Transformez un voyage, une plage de dates ou tout votre contenu en un site web de carnet de voyage autonome et en lecture seule, hébergeable n'importe où — un dossier, une clé USB, GitHub Pages, Netlify, Nextcloud. Il fonctionne hors ligne depuis un seul fichier, retire le GPS des photos et peut être verrouillé par une phrase secrète.",
-  "settings.publish.button": "Mode publication",
-  "settings.data.cloudNote":
-    "La synchronisation cloud (Nextcloud, Google Drive, …) est prévue ; pour l'instant, exportez le fichier et déposez-le dans un dossier synchronisé.",
+  "settings.data.cloudNote": "Pour garder une copie ailleurs, exportez le fichier dans un dossier synchronisé.",
 
   // ── Statistics screen ────────────────────────────────────────────────────
   "stats.title": "Statistiques",
@@ -166,15 +146,12 @@ export const fr: Messages = {
   "stats.continents.count": "{visited} continents sur {total}",
   "stats.totalsAria": "Vos totaux",
   "stats.kpi.visitedTitle": "Voir vos lieux visités",
-  "stats.kpi.cities": "villes",
-  "stats.kpi.countries": "pays",
   "stats.kpi.bigCities": "grandes villes",
   "stats.kpi.megaCities": "mégapoles",
   "stats.kpi.airports": "aéroports",
   "stats.kpi.stations": "gares",
   "stats.kpi.monuments": "monuments",
   "stats.kpi.monumentsTitle": "Voir la liste des monuments",
-  "stats.kpi.countriesTitle": "Voir vos pays",
   "stats.byContinent.title": "Par continent",
   "stats.bands.title": "Par taille de ville",
   "stats.bands.mega": "mégapoles (1M+)",
@@ -233,8 +210,6 @@ export const fr: Messages = {
   "statStrip.totalsAria": "Vos totaux",
   "statStrip.countries": "pays",
   "statStrip.been": "visités",
-  "statStrip.airports": "aéroports",
-  "statStrip.stations": "gares",
   "statStrip.want": "envies",
   "statStrip.fav": "favoris",
   "statStrip.openAria": "Ouvrir vos {label}",
@@ -244,13 +219,12 @@ export const fr: Messages = {
   "places.title": "Lieux",
   "places.aria": "Vos lieux",
   "places.viewAria": "Vue des lieux",
-  "places.collectionsAria": "Moments et Passeport",
+  "places.collectionsAria": "Photos et Passeport",
   "places.tab.visited": "Visités ({count})",
   "places.tab.favorites": "♥ Favoris ({count})",
   "places.tab.wishlist": "Envies ({count})",
   "places.tab.monuments": "Monuments",
   "places.tab.countries": "Pays",
-  "places.collection.moments": "Moments",
   "places.collection.photos": "Photos",
   "places.photos.empty": "Pas encore de photos — ajoutez-en à un lieu et elles apparaîtront ici.",
   "places.photos.openAria": "Ouvrir {name}",
@@ -270,7 +244,7 @@ export const fr: Messages = {
   "places.browse.emptyStatus": "Aucun lieu ne correspond à ce filtre.",
   "places.browse.widen": "Tout afficher",
   "places.all.notVisitedHint":
-    "« Non visités » couvre le monde entier — choisissez un type (Villes, Monuments ou Aéroports) ci-dessus pour l’explorer.",
+    "« Non visités » couvre le monde entier — choisissez un type (Villes, Monuments ou Aéroports) dans Filtrer pour l’explorer.",
   "places.all.discoverBtn": "Parcourir les villes du monde",
   "places.filter.monumentsPlaceholder": "Rechercher des monuments…",
   "places.filter.monumentsAria": "Rechercher des monuments",
@@ -756,15 +730,6 @@ export const fr: Messages = {
   "passport.downloadPng": "Télécharger le PNG",
   "passport.toast.posterErr": "Impossible de générer l'affiche (géométrie de carte indisponible hors ligne ?).",
 
-  // ── Moments ──────────────────────────────────────────────────────────────
-  "moments.title": "Moments",
-  "moments.lived": "{lived} sur {total} vécus",
-  "moments.desc":
-    "Des moments du monde, pas des lieux : des choses qu'on ne peut vivre qu'à un endroit. Cochez ceux que vous avez vécus ; marquez ceux dont vous rêvez. Chacun renvoie à quelques lieux où il se produit ; touchez-en un pour le voir sur la carte. Groupés par continent et pays d'origine ; ceux sans frontières figurent sous « Partout dans le monde ».",
-  "moments.placesFor": "Lieux pour {name} :",
-  "moments.loading": "Chargement des moments…",
-  "moments.loadError": "Impossible de charger les moments — réessayez plus tard.",
-
   // ── Inline state toggles ─────────────────────────────────────────────────
   "states.statusAria": "Statut de {name}",
   "states.removeFromVisited": "Retirer {name} des visités",
@@ -1073,6 +1038,7 @@ export const fr: Messages = {
   "shortcuts.escape": "Fermer / effacer la recherche",
   "attribution.label": "Sources des données :",
   "about.version": "Version {version}",
+  "about.source": "Code source sur GitHub",
   "about.gotIt": "Compris",
 
   // ── First-run intro ──────────────────────────────────────────────────────
@@ -1088,9 +1054,9 @@ export const fr: Messages = {
   "intro.cities.title": "Liste complète des villes",
   "intro.cities.desc": "Chaque ville et village (~17 Mo), recherche hors ligne.",
   "intro.recommend.title": "Vous êtes sur un téléphone",
-  "intro.recommend.desc": "Activez les réglages de carte plus fluide que nous recommandons sur téléphone — modifiables à tout moment dans les Réglages.",
+  "intro.recommend.desc": "Affichez une ville par région, pour une carte fluide sur téléphone — modifiable à tout moment dans les Réglages.",
   "intro.recommend.apply": "Utiliser les réglages conseillés",
-  "intro.recommend.toast": "Réglages de carte fluide activés pour cet appareil.",
+  "intro.recommend.toast": "Une ville par région est activée.",
   "intro.optimize.title": "Carte rapide",
   "intro.optimize.desc": "Beaucoup de lieux ? Affichez une ville par région pour garder la carte fluide. Modifiable à tout moment dans Réglages → Optimisation.",
   "intro.more": "D'autres cartes hors ligne et packs de lieux dans les Réglages.",
@@ -1101,6 +1067,7 @@ export const fr: Messages = {
   "update.available": "Une nouvelle version est disponible.",
   "update.reload": "Recharger",
   "storage.blocked": "Fermez Postcards dans vos autres onglets pour finir de l'ouvrir ici.",
+  "storage.saveFailed": "Cette modification n'a pas été enregistrée : le stockage de l'appareil est peut-être plein.",
   "loadFailure.text": "Une partie de Postcards ne s'est pas chargée, souvent parce que la connexion a été coupée. Vos lieux sont en sécurité sur cet appareil.",
   "loadFailure.reload": "Recharger",
   "loadFailure.reloadTitle": "Recharger Postcards et réessayer",

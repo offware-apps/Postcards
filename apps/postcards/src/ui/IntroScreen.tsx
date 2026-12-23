@@ -65,9 +65,10 @@ export function IntroScreen({ onClose }: { onClose: () => void }) {
   const setOnlineMap = useSettings((s) => s.setOnlineMap);
   const setOfflineMode = useSettings((s) => s.setOfflineMode);
   const optimizeMarkers = useSettings((s) => s.optimizeMarkers);
-  const setOptimizeMarkers = useSettings((s) => s.setOptimizeMarkers);
-  const reduceMapWork = useSettings((s) => s.reduceMapWork);
-  const setReduceMapWork = useSettings((s) => s.setReduceMapWork);
+  const setMarkerMode = useSettings((s) => s.setMarkerMode);
+  // The Fast map switch is one city per area, on or off: the same "Your markers"
+  // choice as Settings → Optimisation, so the two never store a mix it can't show.
+  const setFastMap = (on: boolean) => setMarkerMode(on ? "area" : "every");
   const showToast = useToast((s) => s.show);
   const startRef = useRef<HTMLButtonElement>(null);
   // First run: the two network features wait for Start (see above).
@@ -85,14 +86,14 @@ export function IntroScreen({ onClose }: { onClose: () => void }) {
     const fewCores = (navigator.hardwareConcurrency ?? 8) <= 4;
     return (coarse && small) || (coarse && fewCores);
   }, []);
-  // The recommendation is "applied" once both smooth-map settings are on.
-  const smoothMapOn = reduceMapWork && optimizeMarkers;
+  // The recommendation is "applied" once one city per area is on; a touch device
+  // already refreshes the browse dots only when the map stops (useSettings).
+  const smoothMapOn = optimizeMarkers;
   // Applying hides the recommendation with its button, so focus moves to the next row.
   const modeRef = useRef<HTMLDivElement>(null);
   useFocusHandoff(isPhone && !smoothMapOn, null, modeRef);
   function applyPhoneRecommended() {
-    setReduceMapWork(true);
-    setOptimizeMarkers(true);
+    setFastMap(true);
     showToast(t("intro.recommend.toast"));
   }
 
@@ -232,7 +233,7 @@ export function IntroScreen({ onClose }: { onClose: () => void }) {
           </div>
           <Switch
             on={optimizeMarkers}
-            onChange={setOptimizeMarkers}
+            onChange={setFastMap}
             label={t("intro.optimize.title")}
           />
         </li>

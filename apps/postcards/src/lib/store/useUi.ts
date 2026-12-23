@@ -2,8 +2,8 @@ import { create } from "zustand";
 import type { PlaceRef } from "../schema/models";
 
 export type Tab = "map" | "stats" | "places" | "trips" | "journal" | "settings";
-// Passport and Moments live INSIDE Places now (fewer top-level buttons) — they
-// are views of the same screen, reachable via openPlaces.
+// Passport lives INSIDE Places now (fewer top-level buttons) — it is a view of
+// the same screen, reachable via openPlaces.
 export type PlacesView =
   | "favorites"
   | "wishlist"
@@ -15,7 +15,6 @@ export type PlacesView =
   | "visitedMonuments"
   | "airports"
   | "stations"
-  | "moments"
   | "passport";
 
 /** One navigation snapshot — what Escape/Back returns to. */

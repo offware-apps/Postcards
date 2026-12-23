@@ -1,10 +1,11 @@
 import { create } from "zustand";
-import { backfillUpdatedAt, stampDeletion, stampNow } from "../schema/helpers";
+import { backfillUpdatedAt, isCalendarDay, stampDeletion, stampNow } from "../schema/helpers";
 import type { Photo, PlaceRef, Story } from "../schema/models";
 import * as db from "../db/storiesDb";
 import * as visitsDb from "../db/visitsDb";
 import { stampPlaceCoords } from "../reference/placeCoords";
 import { uuid } from "./uuid";
+import { revertRecords, writeOrRevert, type RecordChange } from "./writeOrRevert";
 
 /** Now, as the ISO stamp written to `updatedAt` on every mutating path (spec 013). */
 
@@ -19,6 +20,9 @@ interface StoriesState {
   stories: Story[];
   loaded: boolean;
   load: () => Promise<void>;
+  // Each write below resolves to false, an add to null, when the device refused
+  // it: writeOrRevert has then put the list back and shown why. A call with
+  // nothing to write resolves to true.
   addStory: (input: {
     /** Optional primary place (v13): a postcard can be place-less. */
     place?: PlaceRef | null;
@@ -36,7 +40,7 @@ interface StoriesState {
     tags?: string[];
     /** Optional link to a reconstructed trip; omitted when empty. */
     tripId?: string;
-  }) => Promise<Story>;
+  }) => Promise<Story | null>;
   updateStory: (
     storyId: string,
     changes: Partial<
@@ -45,10 +49,10 @@ interface StoriesState {
         "place" | "extraPlaces" | "date" | "endDate" | "title" | "text" | "photos" | "folder" | "tags" | "tripId"
       >
     >,
-  ) => Promise<void>;
-  removeStory: (storyId: string) => Promise<void>;
+  ) => Promise<boolean>;
+  removeStory: (storyId: string) => Promise<boolean>;
   /** Put ONE story back (the undo of a delete or an edit): upsert by storyId. */
-  restoreStory: (story: Story) => Promise<void>;
+  restoreStory: (story: Story) => Promise<boolean>;
 }
 
 export const useStories = create<StoriesState>((set, get) => ({
@@ -62,6 +66,10 @@ export const useStories = create<StoriesState>((set, get) => ({
     set({ stories, loaded: true });
   },
   async addStory({ place = null, extraPlaces, date, endDate, title, text, photos = [], folder = null, tags, tripId }) {
+    // A story's day is required and the file schema refuses anything but a real
+    // YYYY-MM-DD, so an empty or bad one is an error here rather than a story that
+    // fails every export. A bad `endDate` is optional, so it is just left out below.
+    if (!isCalendarDay(date)) throw new Error(`addStory: "${date}" is not a calendar day`);
     const at = new Date().toISOString();
     // Stamp coordinates from the in-memory gazetteer so a published journey can
     // plot each place without it (the site is self-contained; the bundle is only
@@ -77,7 +85,7 @@ export const useStories = create<StoriesState>((set, get) => ({
       ...(stampedPlace ? { place: stampedPlace } : {}),
       ...(stampedExtras ? { extraPlaces: stampedExtras } : {}),
       date,
-      ...(endDate && endDate > date ? { endDate } : {}),
+      ...(endDate && isCalendarDay(endDate) && endDate > date ? { endDate } : {}),
       title,
       text,
       ...(folder && folder.trim() ? { folder: folder.trim() } : {}),
@@ -88,16 +96,21 @@ export const useStories = create<StoriesState>((set, get) => ({
       updatedAt: at,
     };
     set({ stories: sortStories([...get().stories, story]) });
-    await db.putStory(story);
-    return story;
+    const saved = await writeOrRevertStories(() => db.putStory(story), [{ after: story }]);
+    return saved ? story : null;
   },
   async updateStory(storyId, changes) {
     const existing = get().stories.find((s) => s.storyId === storyId);
-    if (!existing) return;
+    if (!existing) return true;
     // Stamp coordinates on any place that changed (primary and/or extras).
     if (changes.place) changes = { ...changes, place: stampPlaceCoords(changes.place) };
     if (changes.extraPlaces)
       changes = { ...changes, extraPlaces: changes.extraPlaces.map(stampPlaceCoords) };
+    // A day the file schema refuses keeps the stored one. `date` is required, so an
+    // empty one keeps it too; an empty or absent `endDate` still clears the range
+    // (the cleanup below drops it, as it does one not after `date`).
+    if (changes.date !== undefined && !isCalendarDay(changes.date)) changes = { ...changes, date: existing.date };
+    if (changes.endDate && !isCalendarDay(changes.endDate)) changes = { ...changes, endDate: existing.endDate };
     const updated: Story = { ...existing, ...changes, updatedAt: stampNow() };
     // Drop any optional key that was cleared, so we never persist an empty value
     // (the schema forbids empty folder/tags and never injects an unset key).
@@ -113,23 +126,52 @@ export const useStories = create<StoriesState>((set, get) => ({
     if (!(updated.endDate && updated.endDate > updated.date)) delete updated.endDate;
     if (!updated.tripId) delete updated.tripId;
     set({ stories: sortStories(get().stories.map((s) => (s.storyId === storyId ? updated : s))) });
-    await db.putStory(updated);
+    return writeOrRevertStories(() => db.putStory(updated), [{ before: existing, after: updated }]);
   },
   async removeStory(storyId) {
     const gone = get().stories.find((s) => s.storyId === storyId);
     set({ stories: get().stories.filter((s) => s.storyId !== storyId) });
-    await db.deleteStory(storyId);
-    // Tombstone the deletion so it propagates on sync (spec 013, FR-009).
-    await visitsDb.putTombstone("story", storyId, stampDeletion(gone));
+    const deleted = await writeOrRevertStories(() => db.deleteStory(storyId), [{ before: gone }]);
+    if (!deleted) return false;
+    // Tombstone the deletion so it propagates on sync (spec 013, FR-009). The
+    // story is off the disk by now, so the removal holds until the next sync,
+    // which finds no tombstone and takes the story back from the synced copy,
+    // which still holds it. A refused tombstone shows no toast, which would replace the
+    // screen's Removed toast and its Undo.
+    await visitsDb.putTombstone("story", storyId, stampDeletion(gone)).catch(() => {});
+    return true;
   },
   async restoreStory(story) {
     // Bump `updatedAt` so the restored story wins on the next merge, over its own
     // tombstone or over the undone edit a sync already pushed, and clear that
     // tombstone so the restore is clean (mirrors useVisits.restoreVisit).
     const restored: Story = { ...story, updatedAt: stampNow() };
+    const previous = get().stories.find((s) => s.storyId === restored.storyId);
     const rest = get().stories.filter((s) => s.storyId !== restored.storyId);
     set({ stories: sortStories([...rest, restored]) });
-    await db.putStory(restored);
-    await visitsDb.deleteTombstone("story", restored.storyId);
+    const put = await writeOrRevertStories(
+      () => db.putStory(restored),
+      [{ before: previous, after: restored }],
+    );
+    if (!put) return false;
+    // The story is on the disk by now, newer than its tombstone, so a failed
+    // tombstone delete puts nothing back; the toast still shows.
+    return writeOrRevert(
+      () => visitsDb.deleteTombstone("story", restored.storyId),
+      () => {},
+    );
   },
 }));
+
+/** Run a stories write; if it fails, put back the stories `changes` names as
+ *  they were before the change, sorted back into journal order (see writeOrRevert). */
+function writeOrRevertStories(
+  write: () => Promise<unknown>,
+  changes: RecordChange<Story>[],
+): Promise<boolean> {
+  return writeOrRevert(write, () =>
+    useStories.setState({
+      stories: sortStories(revertRecords(useStories.getState().stories, (s) => s.storyId, changes)),
+    }),
+  );
+}

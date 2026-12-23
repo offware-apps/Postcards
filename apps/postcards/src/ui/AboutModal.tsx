@@ -97,7 +97,17 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
           {t("about.gotIt")}
         </button>
 
-        <p className="muted small about-version">{t("about.version", { version: __APP_VERSION__ })}</p>
+        <p className="muted small about-version">
+          {t("about.version", { version: __APP_VERSION__ })} ·{" "}
+          <a
+            href="https://github.com/offware-apps/Postcards"
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t("about.source")}
+          >
+            {t("about.source")}
+          </a>
+        </p>
       </div>
     </div>
   );

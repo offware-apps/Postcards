@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { GitHubConnectorFields, type GitHubConnectorValue } from "../../ui/GitHubConnectorFields";
 import { useT, type MessageKey } from "../../lib/i18n";
+import { SettingsFold } from "./SettingsFold";
 import { useSettings } from "../../lib/store/useSettings";
 import { useSyncStatus } from "../../lib/store/useSyncStatus";
 import { useModalKeys } from "../../lib/hooks/useModalKeys";
@@ -8,6 +9,7 @@ import { useFocusHandoff } from "../../lib/hooks/useFocusHandoff";
 import { useVisits } from "../../lib/store/useVisits";
 import { useTrips } from "../../lib/store/useTrips";
 import { useStories } from "../../lib/store/useStories";
+import { usePortableLoaded } from "../../lib/store/portable";
 import { download } from "../../lib/download";
 import {
   readRemoteConfig,
@@ -32,6 +34,9 @@ function summarize(label: string, c: SyncCounts): string | null {
 
 export function SyncSection() {
   const t = useT();
+  // "Download data" serialises all three stores: before their startup read it
+  // would miss what is stored, the places among it.
+  const loaded = usePortableLoaded();
   const autoSync = useSettings((s) => s.autoSync);
   const setAutoSync = useSettings((s) => s.setAutoSync);
   const busy = useSyncStatus((s) => s.busy);
@@ -127,8 +132,7 @@ export function SyncSection() {
   }
 
   return (
-    <section className="settings-section" aria-label={t("sync.title")}>
-      <h3>{t("sync.title")}</h3>
+    <SettingsFold title={t("sync.title")}>
       <p className="muted small">{t("sync.desc")}</p>
 
       <p
@@ -159,9 +163,9 @@ export function SyncSection() {
         <button
           className="btn-ghost"
           type="button"
-          title={t("sync.downloadData")}
+          title={loaded ? t("sync.downloadData") : t("app.loading")}
           onClick={() => void onDownloadData()}
-          disabled={busy}
+          disabled={busy || !loaded}
         >
           {t("sync.downloadData")}
         </button>
@@ -269,6 +273,6 @@ export function SyncSection() {
           </div>
         </div>
       )}
-    </section>
+    </SettingsFold>
   );
 }

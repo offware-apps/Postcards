@@ -21,6 +21,7 @@ import { useVisits, findByPlace } from "../../lib/store/useVisits";
 import { useUi } from "../../lib/store/useUi";
 import { useSettings } from "../../lib/store/useSettings";
 import { useT } from "../../lib/i18n";
+import { translate } from "../../lib/i18n/core";
 import { visitedCountryIds } from "../stats/computeStats";
 import { mapDateMatches, type MapDate } from "../travel/period";
 import {
@@ -462,7 +463,19 @@ function cardSeatOffsetY(map: MlMap): number {
   return Math.max(0, Math.round(CARD - h / 2));
 }
 
-function openPlacePopup(
+/** Calls `then` once the startup read has loaded the visits, unless `popup`
+ *  closes first: the subscription lives no longer than the card. */
+function onceVisitsLoad(popup: maplibregl.Popup, then: () => void): void {
+  const stop = useVisits.subscribe((s) => {
+    if (!s.loaded) return;
+    stop();
+    then();
+  });
+  popup.on("close", stop);
+}
+
+/** Exported for unit testing. */
+export function openPlacePopup(
   map: MlMap,
   lngLat: maplibregl.LngLatLike,
   info: { name: string; sub: string; place: PlaceRef; hasPage: boolean },
@@ -506,8 +519,17 @@ function openPlacePopup(
   // popup STAYS OPEN so the state flip is visible and reversible. The ⚑ wish
   // and ✍️ story buttons swap with the visited state: you wish for places you
   // haven't seen, you journal about places you have.
-  let visited = findByPlace(useVisits.getState().visits, info.place)?.status === "visited";
-  let wished = findByPlace(useVisits.getState().visits, info.place)?.status === "wishlist";
+  // The stored record as the card opened, read again once the visits load (it may
+  // be stale by a later tap).
+  let opened: Visit | undefined;
+  let visited = false;
+  let wished = false;
+  const readStored = () => {
+    opened = findByPlace(useVisits.getState().visits, info.place);
+    visited = opened?.status === "visited";
+    wished = opened?.status === "wishlist";
+  };
+  readStored();
   const body = document.createElement("button");
   body.type = "button";
   body.className = "map-popup-main";
@@ -554,18 +576,62 @@ function openPlacePopup(
       : `Add ${info.name} to wishlist`;
     wish.style.display = visited ? "none" : ""; // you've been — nothing to wish
     story.style.display = visited ? "" : "none"; // journal what you've seen
+    // Until the startup read has loaded the visits, the card does not know
+    // this place's record: it shows the app's loading text and takes no tap.
+    const { loaded } = useVisits.getState();
+    body.disabled = !loaded;
+    if (!loaded) {
+      state.textContent = body.title = translate(useSettings.getState().locale, "app.loading");
+      wish.style.display = "none";
+    }
   };
   paint();
+  // The record the last tap removed, kept on every removal: the next tap on this
+  // open card puts it back whole (note, photos, date, folder, coordinates), where
+  // marking afresh would add an empty record dated today.
+  let removed: Visit | undefined;
+  // The place to write when a tap can add a record: the newest stored record's
+  // (the removed one, else the one the card opened on), since the place a map tap
+  // builds carries no coordinates or population of a custom pin. Falls back to the
+  // tap's place for a place that was never stored.
+  const placeToWrite = () => removed?.place ?? opened?.place ?? info.place;
+  if (!useVisits.getState().loaded) {
+    onceVisitsLoad(popup, () => {
+      readStored();
+      paint();
+    });
+  }
   body.onclick = () => {
-    void useVisits.getState().toggleVisit(info.place);
+    const store = useVisits.getState();
+    if (visited) {
+      const stored = findByPlace(store.visits, info.place);
+      // Only a place the store still holds as visited is removed: a list row may
+      // have removed it since the card opened, and a toggle would mark it afresh.
+      // Either way the card flips below, to match the store.
+      removed = stored?.status === "visited" ? stored : undefined;
+      if (removed) void store.toggleVisit(info.place);
+    } else {
+      // Read the store at tap time: a list row may have marked the place since the
+      // removal, so restore only into an empty slot, and leave an already visited
+      // place alone (the card then just flips to match the store).
+      const current = findByPlace(store.visits, info.place);
+      if (removed && !current) void store.restoreVisit(removed);
+      else if (current?.status !== "visited") void store.toggleVisit(placeToWrite());
+    }
     visited = !visited;
     if (visited) wished = false;
     paint();
   };
+  const storedAsWishlist = () => findByPlace(useVisits.getState().visits, info.place)?.status === "wishlist";
   wish.onclick = () => {
     if (visited) return;
-    void useVisits.getState().toggleWish(info.place);
-    wished = !wished;
+    const place = placeToWrite();
+    removed = undefined; // a wishlist change ends the undo: a restore would sit beside the wishlist record
+    // Act only where the store still agrees with what the card last drew (`wished`):
+    // a list row may have wishlisted or unwishlisted the place since, and a toggle
+    // would then undo that. Either way the card ends up showing the store's state.
+    if (storedAsWishlist() === wished) void useVisits.getState().toggleWish(place);
+    wished = storedAsWishlist();
     paint();
   };
   actions.appendChild(wish);
@@ -855,8 +921,8 @@ function overlayLayers(basemap: Basemap, dark: boolean): StyleSpecification["lay
         // Your flags are ALWAYS drawn (overlap allowed) — never hidden by collision
         // or by browse monuments/airports — because seeing everywhere you've been
         // is the whole point. Density is managed by "Show one city per area"
-        // (region-optimize) and by stacking a country's own flags into one at
-        // low zoom (stackSameCountry), not by dropping countries. The sort key
+        // (region-optimize), which also stacks a country's own flags into one
+        // at low zoom (stackSameCountry), not by dropping countries. The sort key
         // (favourites, then each country's main city, then population) is set
         // for the mode by applyMarkerOverlap, with "Show every place at once":
         // OFF re-enables thinning.
@@ -881,7 +947,7 @@ export function MapView({
   mode = "all",
   showTowns = false,
   showCountries = false,
-  maxMarkers = 250,
+  maxMarkers = 100,
   optimizeMarkers = false,
   showAllMarkers = false,
   reduceMapWork = false,
@@ -1217,12 +1283,18 @@ export function MapView({
     const gran = optimizeMarkersRef.current ? optimizeGranularity(map.getZoom()) : undefined;
     // Same-country flags that would sit on each other collapse into one
     // (stackSameCountry), measured at the zoom rounded down to a half step so
-    // a pan or a small zoom does not rebuild the sources.
+    // a pan or a small zoom does not rebuild the sources. Visited flags stack
+    // only while "Show one city per area" is on: off, every visited city keeps
+    // its own, though with "Show every place at once" off the layer's collision
+    // still hides a flag that overlaps another (applyMarkerOverlap). The
+    // want-list flags below stack either way.
     const stackZoom = Math.floor(map.getZoom() * 2) / 2;
     const optTag =
       (optimizeMarkersRef.current ? `opt:${gran ?? "all"}|` : "all|") + `z${stackZoom}|`;
+    // With "Show one city per area" off, nothing in the visited flags depends
+    // on the zoom: keep it out of their key so zooming does not rebuild the source.
     const citiesKey =
-      optTag +
+      (optimizeMarkersRef.current ? optTag : "all|") +
       vis
         .filter(
           (v) => v.status !== "wishlist" && (v.place.kind === "city" || v.place.kind === "custom"),
@@ -1233,7 +1305,8 @@ export function MapView({
     if (citiesKey !== lastCitiesKey.current) {
       lastCitiesKey.current = citiesKey;
       const base = visitedCityPoints(vis, ref);
-      const fc = stackSameCountry(gran ? optimizeVisitedPoints(base, gran) : base, stackZoom);
+      const optimized = gran ? optimizeVisitedPoints(base, gran) : base;
+      const fc = optimizeMarkersRef.current ? stackSameCountry(optimized, stackZoom) : optimized;
       (map.getSource("cities") as GeoJSONSource | undefined)?.setData(fc);
       // Warm the flag images up front — a later zoom-out must not have to fetch
       // any visited flag's image before it can paint (the "load in late" bug).
@@ -1248,7 +1321,8 @@ export function MapView({
         .join("|");
     if (wishKey !== lastWishKey.current) {
       lastWishKey.current = wishKey;
-      // Want-list cities get the SAME zoom-aware region optimisation as visited.
+      // Want-list cities get the same zoom-aware region optimisation as visited,
+      // and still stack same-country flags with "Show one city per area" off.
       const wbase = wishlistCityPoints(vis, ref);
       const wfc = stackSameCountry(gran ? optimizeVisitedPoints(wbase, gran) : wbase, stackZoom);
       (map.getSource("wishlist") as GeoJSONSource | undefined)?.setData(wfc);
@@ -1441,10 +1515,13 @@ export function MapView({
         .filter((v) => v.place.kind === "city" && visitMatches(v))
         .map((v) => v.place.id),
     );
+    // The white browse dots (source cities-inview) take a quarter of the marker
+    // cap (Infinity stays Infinity), so they stay sparser than your flags;
+    // airports, stations and monuments (applyViewportPoi) keep the whole cap.
     const cities = markerCitiesInView(
       ref.allCities(),
       bounds,
-      maxMarkersRef.current,
+      Math.floor(maxMarkersRef.current / 4),
       statuses,
       personalIds,
       minPopRef.current,
