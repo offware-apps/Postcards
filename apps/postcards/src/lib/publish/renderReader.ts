@@ -118,6 +118,8 @@ const READER_CSS = `
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+html{-webkit-tap-highlight-color:transparent}
+:where(button,a[href]):active:not(:disabled){opacity:.6}
 body{
   background:var(--pc-bg); color:var(--pc-text);
   font-family:var(--pc-sans); line-height:1.62; -webkit-text-size-adjust:100%;
@@ -144,7 +146,7 @@ body{
 .pc-counter{font-size:13px; color:var(--pc-muted); font-variant-numeric:tabular-nums; white-space:nowrap}
 .pc-theme{border:1px solid var(--pc-border); background:var(--pc-surface); color:var(--pc-text);
   border-radius:99px; width:34px; height:34px; font-size:16px; cursor:pointer; line-height:1}
-.pc-theme:hover{background:var(--pc-elev)}
+@media (hover: hover){.pc-theme:hover{background:var(--pc-elev)}}
 
 /* Spreads */
 .pc-spread{padding:30px 2px 8px; animation:pc-in .32s ease both}
@@ -226,7 +228,7 @@ body{
   backdrop-filter:blur(7px); border-top:1px solid var(--pc-border)}
 .pc-btn{border:1px solid var(--pc-border); background:var(--pc-surface); color:var(--pc-text);
   border-radius:99px; padding:10px 22px; font-size:15px; font-weight:600; cursor:pointer; min-width:122px}
-.pc-btn:hover:not(:disabled){background:var(--pc-elev)}
+@media (hover: hover){.pc-btn:hover:not(:disabled){background:var(--pc-elev)}}
 .pc-btn:disabled{opacity:.4; cursor:default}
 .pc-btn-primary{background:var(--pc-accent); color:var(--pc-accent-ink); border-color:transparent}
 
@@ -257,7 +259,7 @@ body{
 .pc-latest{display:flex; align-items:center; gap:11px; text-decoration:none; color:var(--pc-text);
   background:var(--pc-surface); border:1px solid var(--pc-border); border-radius:14px; padding:12px 15px;
   font-weight:600; margin:0 0 8px; box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.pc-latest:hover{background:var(--pc-elev)}
+@media (hover: hover){.pc-latest:hover{background:var(--pc-elev)}}
 .pc-latest-tag{flex:none; font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
   color:var(--pc-accent); background:color-mix(in srgb, var(--pc-accent) 12%, transparent);
   padding:4px 9px; border-radius:99px}
@@ -281,7 +283,7 @@ body{
 .pc-permalink{margin-left:auto; display:inline-flex; align-items:center; gap:7px; text-decoration:none;
   color:var(--pc-muted); border:1px solid var(--pc-border); background:var(--pc-surface); border-radius:99px;
   padding:4px 11px; font-size:12px; line-height:1.4}
-.pc-permalink:hover{background:var(--pc-elev); color:var(--pc-text)}
+@media (hover: hover){.pc-permalink:hover{background:var(--pc-elev); color:var(--pc-text)}}
 .pc-permalink-note{opacity:0; transition:opacity .2s ease; font-weight:700; color:var(--pc-accent)}
 .pc-permalink.is-copied .pc-permalink-note{opacity:1}
 .pc-post-place{font-family:var(--pc-serif); font-weight:700; font-size:26px; letter-spacing:-.01em; margin:0 0 4px}
