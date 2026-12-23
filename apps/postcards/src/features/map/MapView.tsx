@@ -21,6 +21,7 @@ import { useVisits, findByPlace } from "../../lib/store/useVisits";
 import { useUi } from "../../lib/store/useUi";
 import { useSettings } from "../../lib/store/useSettings";
 import { useT } from "../../lib/i18n";
+import { translate } from "../../lib/i18n/core";
 import { visitedCountryIds } from "../stats/computeStats";
 import { mapDateMatches, type MapDate } from "../travel/period";
 import {
@@ -462,7 +463,19 @@ function cardSeatOffsetY(map: MlMap): number {
   return Math.max(0, Math.round(CARD - h / 2));
 }
 
-function openPlacePopup(
+/** Calls `then` once the startup read has loaded the visits, unless `popup`
+ *  closes first: the subscription lives no longer than the card. */
+function onceVisitsLoad(popup: maplibregl.Popup, then: () => void): void {
+  const stop = useVisits.subscribe((s) => {
+    if (!s.loaded) return;
+    stop();
+    then();
+  });
+  popup.on("close", stop);
+}
+
+/** Exported for unit testing. */
+export function openPlacePopup(
   map: MlMap,
   lngLat: maplibregl.LngLatLike,
   info: { name: string; sub: string; place: PlaceRef; hasPage: boolean },
@@ -506,10 +519,17 @@ function openPlacePopup(
   // popup STAYS OPEN so the state flip is visible and reversible. The ⚑ wish
   // and ✍️ story buttons swap with the visited state: you wish for places you
   // haven't seen, you journal about places you have.
-  // The stored record as the card opened (it may be stale by a later tap).
-  const opened = findByPlace(useVisits.getState().visits, info.place);
-  let visited = opened?.status === "visited";
-  let wished = opened?.status === "wishlist";
+  // The stored record as the card opened, read again once the visits load (it may
+  // be stale by a later tap).
+  let opened: Visit | undefined;
+  let visited = false;
+  let wished = false;
+  const readStored = () => {
+    opened = findByPlace(useVisits.getState().visits, info.place);
+    visited = opened?.status === "visited";
+    wished = opened?.status === "wishlist";
+  };
+  readStored();
   const body = document.createElement("button");
   body.type = "button";
   body.className = "map-popup-main";
@@ -556,6 +576,14 @@ function openPlacePopup(
       : `Add ${info.name} to wishlist`;
     wish.style.display = visited ? "none" : ""; // you've been — nothing to wish
     story.style.display = visited ? "" : "none"; // journal what you've seen
+    // Until the startup read has loaded the visits, the card does not know
+    // this place's record: it shows the app's loading text and takes no tap.
+    const { loaded } = useVisits.getState();
+    body.disabled = !loaded;
+    if (!loaded) {
+      state.textContent = body.title = translate(useSettings.getState().locale, "app.loading");
+      wish.style.display = "none";
+    }
   };
   paint();
   // The record the last tap removed, kept on every removal: the next tap on this
@@ -567,6 +595,12 @@ function openPlacePopup(
   // builds carries no coordinates or population of a custom pin. Falls back to the
   // tap's place for a place that was never stored.
   const placeToWrite = () => removed?.place ?? opened?.place ?? info.place;
+  if (!useVisits.getState().loaded) {
+    onceVisitsLoad(popup, () => {
+      readStored();
+      paint();
+    });
+  }
   body.onclick = () => {
     const store = useVisits.getState();
     if (visited) {

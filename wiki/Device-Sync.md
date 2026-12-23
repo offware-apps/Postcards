@@ -106,8 +106,13 @@ These are the properties (CRDT-style, without a CRDT library) that let two devic
 converge no matter who synced first or how many times — see [Architecture](Architecture.md#seam-3--the-publish--sync-git-target).
 
 > **Scope**: this is single-user, multi-device sync. The conflict rule is per-record
-> newest-wins (last writer wins by wall-clock `updatedAt`); there is **no sub-record
-> field merging, OT, or multi-user co-editing** (spec Out of Scope).
+> newest-wins (last writer wins by wall-clock `updatedAt`), with one exception: two
+> records of one place, made on two devices before they synced, are joined into the
+> newest, which takes the others' photos up to the 48 a place holds (the rest are
+> dropped), the newest note and folder any of them holds, the earliest date (when
+> you first went), the star if any has it, and stays visited if any of them is,
+> stamped 1 ms past the newest. There is
+> **no other field merging, OT, or multi-user co-editing** (spec Out of Scope).
 
 ---
 

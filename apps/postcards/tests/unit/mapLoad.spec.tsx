@@ -91,6 +91,7 @@ import { getReferenceData, setStationData } from "../../src/lib/reference/refere
 beforeEach(() => {
   maps.length = 0;
   popupEls.length = 0;
+  useVisits.setState({ loaded: true }); // the card and the rows are inert until the visits load
   globalThis.fetch = vi.fn(() => Promise.reject(new Error("offline"))) as unknown as typeof fetch;
   (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
     observe() {}

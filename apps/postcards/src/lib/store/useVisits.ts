@@ -3,7 +3,9 @@ import {
   backfillUpdatedAt,
   calendarDayOrNull,
   editedDate,
+  groupByPlace,
   isCalendarDay,
+  joinPlace,
   MAX_PHOTOS_PER_VISIT,
   normalizeVisitPhotos,
   placeKey,
@@ -31,6 +33,32 @@ export function dedupeUpsert(list: Visit[], visit: Visit): Visit[] {
   const next = list.slice();
   next[idx] = { ...visit, visitId: list[idx]!.visitId, addedAt: list[idx]!.addedAt };
   return next;
+}
+
+/** The startup read in flight: a second load() while it runs shares it. */
+let reading: Promise<void> | null = null;
+
+/**
+ * The given records, one per place: two of one place, which earlier builds
+ * could store, are joined (joinPlace) as the import and a sync join them.
+ * Returns them (`visits`), with the records the joins made (`joined`) and those
+ * they replaced (`replaced`), for the disk.
+ */
+function joinEachPlace(records: Visit[]): { visits: Visit[]; joined: Visit[]; replaced: Visit[] } {
+  const byPlace = groupByPlace(records);
+  if (byPlace.size === records.length) return { visits: records, joined: [], replaced: [] };
+  const visits: Visit[] = [];
+  const joined: Visit[] = [];
+  const replaced: Visit[] = [];
+  for (const group of byPlace.values()) {
+    const { joined: record, others } = joinPlace(group);
+    visits.push(record);
+    if (others.length) {
+      joined.push(record);
+      replaced.push(...others);
+    }
+  }
+  return { visits, joined, replaced };
 }
 
 export function findByPlace(list: Visit[], place: Pick<PlaceRef, "kind" | "id">): Visit | undefined {
@@ -83,7 +111,8 @@ interface VisitsState {
   toggleVisit: (place: PlaceRef) => Promise<boolean>;
   /** "⚑" semantics: none -> wishlist; wishlist -> removed; visited -> untouched. */
   toggleWish: (place: PlaceRef) => Promise<boolean>;
-  /** "★" on an existing record (visited or wishlist). */
+  /** "★" on an existing record (visited or wishlist); on a place with none, adds
+   *  it to the want-list starred. */
   toggleFavorite: (place: PlaceRef) => Promise<boolean>;
   /** Append a photo to a visit's gallery. */
   addPhoto: (visitId: string, photo: Photo) => Promise<boolean>;
@@ -115,26 +144,37 @@ export const useVisits = create<VisitsState>((set, get) => ({
   visits: [],
   loaded: false,
   async load() {
-    // Migrate any legacy single-photo records into the `photos` gallery, and
-    // backfill `updatedAt` from `addedAt` for records made before sync existed.
-    const dbVisits = (await db.loadOrEmpty(db.getAllVisits))
-      .map(normalizeVisitPhotos)
-      .map(backfillUpdatedAt);
-    // Don't clobber optimistic writes that landed DURING this async read: marking a
-    // place and immediately opening a list would otherwise blank it (the snapshot
-    // predated the in-flight putVisit). Merge by id, newest `updatedAt` winning —
-    // a no-op on the normal path where nothing was written yet (in-memory empty).
-    const inMem = get().visits;
-    if (inMem.length === 0) {
-      set({ visits: dbVisits, loaded: true });
-      return;
-    }
-    const byId = new Map(dbVisits.map((v) => [v.visitId, v]));
-    for (const v of inMem) {
-      const prior = byId.get(v.visitId);
-      if (!prior || (v.updatedAt ?? "") >= (prior.updatedAt ?? "")) byId.set(v.visitId, v);
-    }
-    set({ visits: [...byId.values()], loaded: true });
+    // A second call while a read runs (the app start, then "Sync now") shares it.
+    reading ??= (async () => {
+      // Migrate any legacy single-photo records into the `photos` gallery, and
+      // backfill `updatedAt` from `addedAt` for records made before sync existed.
+      const dbVisits = (await db.loadOrEmpty(db.getAllVisits))
+        .map(normalizeVisitPhotos)
+        .map(backfillUpdatedAt);
+      const { visits, joined, replaced } = joinEachPlace(dbVisits);
+      // Put the joined records on disk in place of the ones they replace, each
+      // of those tombstoned as of now, as an unmark and a sync's own join do
+      // (replaceJoinedVisits), so neither the next read nor a copy another
+      // device holds brings one back. Best-effort, like the read's own
+      // migration: on a failure nothing is written, and the next read joins
+      // again.
+      if (joined.length) {
+        try {
+          await db.replaceJoinedVisits(joined, replaced);
+        } catch {
+          /* a failed write must not stop the app from opening */
+        }
+      }
+      // Only now, so nothing in memory or on disk changes under the read or its
+      // write: until `loaded`, the controls that write a visit with no record
+      // shown are inert (the map card, the toggles, the search ＋, Add place,
+      // Import, Erase), and those that act on a shown record have none, the
+      // list being empty until this set.
+      set({ visits, loaded: true });
+    })().finally(() => {
+      reading = null;
+    });
+    return reading;
   },
   async addVisit({ place, date = null, note = null, status = "visited", favorite = false }) {
     // A date that is no real YYYY-MM-DD reads as none, so the stored or today's date applies.
@@ -204,7 +244,8 @@ export const useVisits = create<VisitsState>((set, get) => ({
   },
   async toggleFavorite(place) {
     const existing = findByPlace(get().visits, place);
-    if (!existing) return true;
+    // A star on a place with no record puts it on the want-list, starred.
+    if (!existing) return (await get().addVisit({ place, status: "wishlist", favorite: true })) !== null;
     const updated: Visit = { ...existing, favorite: !existing.favorite, updatedAt: stampNow() };
     set({ visits: get().visits.map((v) => (v.visitId === updated.visitId ? updated : v)) });
     return writeOrRevertVisits(() => db.putVisit(updated), [{ before: existing, after: updated }]);
