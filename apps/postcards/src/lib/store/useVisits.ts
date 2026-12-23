@@ -144,6 +144,15 @@ export const useVisits = create<VisitsState>((set, get) => ({
     // in-memory gazetteer — so it can be mapped later without it (published
     // sites, the portable file, a device on the top-10k bundle only).
     place = stampPlaceCoords(place);
+    // A caller may rebuild the place without coordinates (the map card does, from
+    // a tap): the stored ones stay, since a custom pin has no gazetteer entry to
+    // re-stamp from. The stored place's other fields (a typed population) stay too,
+    // and any field the incoming place carries still replaces; lat and lon are set
+    // last so a `lat: undefined` key on the incoming place cannot overwrite them.
+    const prior = existing?.place;
+    if (place.lat == null && prior?.lat != null && prior.lon != null) {
+      place = { ...prior, ...place, lat: prior.lat, lon: prior.lon };
+    }
     const visit: Visit = {
       visitId: existing?.visitId ?? uuid(),
       place,
@@ -154,6 +163,7 @@ export const useVisits = create<VisitsState>((set, get) => ({
       date: date ?? existing?.date ?? (status === "visited" ? todayISO() : null),
       note: note ?? existing?.note ?? null,
       photos: existing?.photos ?? [], // keep the gallery across re-logs/status changes
+      ...(existing?.folder ? { folder: existing.folder } : {}), // and the folder; no key without one
       addedAt: existing?.addedAt ?? new Date().toISOString(),
       updatedAt: stampNow(), // addedAt is immutable; updatedAt moves on every write
     };
@@ -264,6 +274,12 @@ export const useVisits = create<VisitsState>((set, get) => ({
     return writeOrRevertVisits(() => db.putVisit(updated), [{ before: existing, after: updated }]);
   },
   async restoreVisit(visit) {
+    // A place marked again since the removal holds other records of its own: the
+    // undo puts the removed record back whole, so those go, tombstoned as a removal
+    // is. One place keeps one record, and the user's content survives.
+    const key = placeKey(visit.place);
+    const others = get().visits.filter((v) => v.visitId !== visit.visitId && placeKey(v.place) === key);
+    for (const v of others) await get().removeVisit(v.visitId);
     // Undo of a delete/photo-remove: bump `updatedAt` so the revived record wins
     // over its own tombstone on the next merge (an edit newer than a delete
     // revives), and clear that tombstone so the restore is clean.
@@ -303,12 +319,16 @@ export const useVisits = create<VisitsState>((set, get) => ({
       if (existing) {
         const next: Visit = {
           ...existing,
-          // The import's place replaces the stored one, except that a coordinate
-          // it lacks stays as stored, else comes from the loaded reference data.
+          // The import's place replaces the stored one, except that a coordinate or
+          // population it lacks stays as stored, and a coordinate neither has comes
+          // from the loaded reference data.
           place: stampPlaceCoords({
             ...item.place,
             ...(item.place.lat == null && existing.place.lat != null ? { lat: existing.place.lat } : {}),
             ...(item.place.lon == null && existing.place.lon != null ? { lon: existing.place.lon } : {}),
+            ...(item.place.population == null && existing.place.population != null
+              ? { population: existing.place.population }
+              : {}),
           }),
           status: item.status,
           favorite: item.favorite ?? existing.favorite,

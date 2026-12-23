@@ -506,8 +506,10 @@ function openPlacePopup(
   // popup STAYS OPEN so the state flip is visible and reversible. The ⚑ wish
   // and ✍️ story buttons swap with the visited state: you wish for places you
   // haven't seen, you journal about places you have.
-  let visited = findByPlace(useVisits.getState().visits, info.place)?.status === "visited";
-  let wished = findByPlace(useVisits.getState().visits, info.place)?.status === "wishlist";
+  // The stored record as the card opened (it may be stale by a later tap).
+  const opened = findByPlace(useVisits.getState().visits, info.place);
+  let visited = opened?.status === "visited";
+  let wished = opened?.status === "wishlist";
   const body = document.createElement("button");
   body.type = "button";
   body.className = "map-popup-main";
@@ -556,16 +558,46 @@ function openPlacePopup(
     story.style.display = visited ? "" : "none"; // journal what you've seen
   };
   paint();
+  // The record the last tap removed, kept on every removal: the next tap on this
+  // open card puts it back whole (note, photos, date, folder, coordinates), where
+  // marking afresh would add an empty record dated today.
+  let removed: Visit | undefined;
+  // The place to write when a tap can add a record: the newest stored record's
+  // (the removed one, else the one the card opened on), since the place a map tap
+  // builds carries no coordinates or population of a custom pin. Falls back to the
+  // tap's place for a place that was never stored.
+  const placeToWrite = () => removed?.place ?? opened?.place ?? info.place;
   body.onclick = () => {
-    void useVisits.getState().toggleVisit(info.place);
+    const store = useVisits.getState();
+    if (visited) {
+      const stored = findByPlace(store.visits, info.place);
+      // Only a place the store still holds as visited is removed: a list row may
+      // have removed it since the card opened, and a toggle would mark it afresh.
+      // Either way the card flips below, to match the store.
+      removed = stored?.status === "visited" ? stored : undefined;
+      if (removed) void store.toggleVisit(info.place);
+    } else {
+      // Read the store at tap time: a list row may have marked the place since the
+      // removal, so restore only into an empty slot, and leave an already visited
+      // place alone (the card then just flips to match the store).
+      const current = findByPlace(store.visits, info.place);
+      if (removed && !current) void store.restoreVisit(removed);
+      else if (current?.status !== "visited") void store.toggleVisit(placeToWrite());
+    }
     visited = !visited;
     if (visited) wished = false;
     paint();
   };
+  const storedAsWishlist = () => findByPlace(useVisits.getState().visits, info.place)?.status === "wishlist";
   wish.onclick = () => {
     if (visited) return;
-    void useVisits.getState().toggleWish(info.place);
-    wished = !wished;
+    const place = placeToWrite();
+    removed = undefined; // a wishlist change ends the undo: a restore would sit beside the wishlist record
+    // Act only where the store still agrees with what the card last drew (`wished`):
+    // a list row may have wishlisted or unwishlisted the place since, and a toggle
+    // would then undo that. Either way the card ends up showing the store's state.
+    if (storedAsWishlist() === wished) void useVisits.getState().toggleWish(place);
+    wished = storedAsWishlist();
     paint();
   };
   actions.appendChild(wish);
