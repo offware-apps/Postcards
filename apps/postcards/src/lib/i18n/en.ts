@@ -42,8 +42,6 @@ export const en = {
   "topbar.goToMap": "Go to the map",
   "topbar.install": "Install app",
   "topbar.installAria": "Install the app",
-  "topbar.githubStar": "Star Postcards on GitHub",
-  "topbar.github": "GitHub",
   "topbar.howItWorks": "How it works",
   "topbar.settings": "Settings",
 
@@ -154,15 +152,12 @@ export const en = {
   "stats.continents.count": "{visited} of {total} continents",
   "stats.totalsAria": "Your totals",
   "stats.kpi.visitedTitle": "See your visited places",
-  "stats.kpi.cities": "cities",
-  "stats.kpi.countries": "countries",
   "stats.kpi.bigCities": "big cities",
   "stats.kpi.megaCities": "megacities",
   "stats.kpi.airports": "airports",
   "stats.kpi.stations": "stations",
   "stats.kpi.monuments": "monuments",
   "stats.kpi.monumentsTitle": "See the monuments list",
-  "stats.kpi.countriesTitle": "See your countries",
   "stats.byContinent.title": "By continent",
   "stats.bands.title": "By city size",
   "stats.bands.mega": "megacities (1M+)",
@@ -221,10 +216,6 @@ export const en = {
   "statStrip.totalsAria": "Your totals",
   "statStrip.countries": "countries",
   "statStrip.been": "been",
-  "statStrip.airports": "airports",
-  "statStrip.stations": "stations",
-  "statStrip.want": "want",
-  "statStrip.fav": "fav",
   "statStrip.openAria": "Open your {label}",
   "statStrip.visitedAria": "{num} of {den} {label} visited ({pct}) — open your {label}",
 
@@ -1043,6 +1034,7 @@ export const en = {
   "shortcuts.escape": "Close / clear search",
   "attribution.label": "Data sources:",
   "about.version": "Version {version}",
+  "about.source": "Source code on GitHub",
   "about.gotIt": "Got it",
 
   // ── First-run intro ──────────────────────────────────────────────────────

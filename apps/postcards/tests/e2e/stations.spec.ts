@@ -43,9 +43,9 @@ test("offline: search a station, mark it visited, zero external requests", async
   expect(external, `station flow external requests: ${external.join(", ")}`).toEqual([]);
 });
 
-// Spec 021, US2/US3 — a logged station flows through to the totals strip (its own
-// counter), the map's Stations mode, and the Places browse kind.
-test("a visited station surfaces in the strip, map mode, and Places browse", async ({
+// Spec 021, US2/US3 — a logged station flows through to the map's Stations mode
+// and the Places browse kind.
+test("a visited station surfaces in map mode and the Places browse", async ({
   page,
 }: {
   page: Page;
@@ -65,9 +65,6 @@ test("a visited station surfaces in the strip, map mode, and Places browse", asy
   await page.getByLabel("Search a city or country").fill("Part-Dieu");
   await page.getByRole("button", { name: "Mark Lyon Part-Dieu visited" }).first().click();
   await page.keyboard.press("Escape");
-
-  // Totals strip gains a stations counter.
-  await expect(page.locator(".stat-strip")).toContainText("stations");
 
   // The map's Stations mode heads its in-view list accordingly.
   await page.locator(".map-mode").getByRole("button", { name: "Stations" }).click();
