@@ -1,9 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { useModalKeys } from "../../lib/hooks/useModalKeys";
 import { useFocusHandoff } from "../../lib/hooks/useFocusHandoff";
 import { useToast } from "../../lib/store/useToast";
-import { useSettings, MARKER_CAP_CHOICES } from "../../lib/store/useSettings";
+import {
+  useSettings,
+  MARKER_CAP_CHOICES,
+  MARKER_MODES,
+  markerModeOf,
+  type MarkerMode,
+} from "../../lib/store/useSettings";
 import { todayISO } from "../../lib/store/useVisits";
 import { saveAreaOffline } from "../map/offlineTiles";
 import { OFFLINE_REGIONS, REGION_MAX_TILES, estimateRegion, type OfflineRegion } from "./regions";
@@ -18,22 +24,16 @@ import { formatInt } from "../../lib/format/format";
 import { downloadFullCities, fullCitiesEnabled } from "../../lib/reference/referenceData";
 import { STATION_SOURCES } from "../../lib/reference/stationSources";
 import { useT } from "../../lib/i18n";
-import { LoadBoundary } from "../../ui/LoadFailure";
+import { SettingsFold } from "./SettingsFold";
 
 // The newest Android build of main, republished by .github/workflows/android-apk.yml
 // under a tag that never moves away from this URL.
 const ANDROID_APK_URL =
   "https://github.com/offware-apps/Postcards/releases/download/android-latest/postcards.apk";
 
-// Publish mode is loaded on demand (it pulls in the site renderer + crypto).
-const PublishScreen = lazy(() =>
-  import("../publish/PublishScreen").then((m) => ({ default: m.PublishScreen })),
-);
-
 /**
- * Settings: what counts as a country, offline map packs (with honest tile counts
- * and size estimates — you see how big a region is BEFORE downloading), and your
- * data (export/import, front and centre).
+ * Settings opens on what a traveller needs first, the look and the backup; every
+ * other section stays folded until opened. Publishing lives in the Journal.
  */
 export function SettingsScreen() {
   const t = useT();
@@ -46,12 +46,8 @@ export function SettingsScreen() {
   const setOfflineMode = useSettings((s) => s.setOfflineMode);
   const maxMarkers = useSettings((s) => s.maxMarkers);
   const setMaxMarkers = useSettings((s) => s.setMaxMarkers);
-  const optimizeMarkers = useSettings((s) => s.optimizeMarkers);
-  const setOptimizeMarkers = useSettings((s) => s.setOptimizeMarkers);
-  const showAllMarkers = useSettings((s) => s.showAllMarkers);
-  const setShowAllMarkers = useSettings((s) => s.setShowAllMarkers);
-  const reduceMapWork = useSettings((s) => s.reduceMapWork);
-  const setReduceMapWork = useSettings((s) => s.setReduceMapWork);
+  const markerMode = useSettings(markerModeOf);
+  const setMarkerMode = useSettings((s) => s.setMarkerMode);
   const stationSource = useSettings((s) => s.stationSource);
   const setStationSource = useSettings((s) => s.setStationSource);
   const [progress, setProgress] = useState<Record<string, number | undefined>>({});
@@ -88,7 +84,6 @@ export function SettingsScreen() {
     [],
   );
   const [confirmReset, setConfirmReset] = useState(false);
-  const [publishOpen, setPublishOpen] = useState(false);
   // The full world city list (~17 MB) is a one-tap download, not bundled.
   const [citiesDl, setCitiesDl] = useState<"idle" | "busy" | "done">(
     fullCitiesEnabled() ? "done" : "idle",
@@ -193,21 +188,15 @@ export function SettingsScreen() {
         <LanguageToggle />
       </section>
 
-      {/* The Android app — offered on the web only; inside the app it is moot. */}
-      {!Capacitor.isNativePlatform() && (
-        <section className="settings-section">
-          <h3>📱 {t("settings.android.title")}</h3>
-          <p className="muted small">{t("settings.android.desc")}</p>
-          <a className="btn-ghost" href={ANDROID_APK_URL} title={t("settings.android.linkTitle")}>
-            ⬇ {t("settings.android.link")}
-          </a>
-        </section>
-      )}
+      {/* Your data — the backup is what guards every place, so it opens here. */}
+      <section className="settings-section">
+        <Backup />
+        <p className="muted small">{t("settings.data.cloudNote")}</p>
+      </section>
 
       {/* Offline mode — the master "self-contained" switch. One flip guarantees
           zero optional egress across the whole app (map, guides, everything). */}
-      <section className="settings-section">
-        <h3>🔒 {t("settings.offlineMode.title")}</h3>
+      <SettingsFold title={t("settings.offlineMode.title")}>
         <label className="toggle-row">
           <input
             type="checkbox"
@@ -218,14 +207,12 @@ export function SettingsScreen() {
           <span>{t("settings.offlineMode.toggle")}</span>
         </label>
         <p className="muted small">{t("settings.offlineMode.desc")}</p>
-      </section>
+      </SettingsFold>
 
       {/* Online features — EVERYTHING that reaches the internet, in one place, so a
           user always knows exactly what can leave the device. All of it is governed
           by Offline mode above: flip that on and these are disabled. */}
-      <section className="settings-section">
-        <h3>🌐 {t("settings.online.title")}</h3>
-        <p className="muted small">{t("settings.online.desc")}</p>
+      <SettingsFold title={t("settings.online.title")}>
         <label className="toggle-row">
           <input
             type="checkbox"
@@ -247,11 +234,10 @@ export function SettingsScreen() {
           <span>{t("settings.guides.toggle")}</span>
         </label>
         {offlineMode && <p className="muted small">{t("settings.online.offlineNote")}</p>}
-      </section>
+      </SettingsFold>
 
       {/* Places — what counts as a country. */}
-      <section className="settings-section">
-        <h3>{t("settings.places.title")}</h3>
+      <SettingsFold title={t("settings.places.title")}>
         <div className="picker-label">
           <span>{t("settings.scope.title")}</span>
           <ScopeToggle />
@@ -278,34 +264,28 @@ export function SettingsScreen() {
           </select>
         </label>
         <p className="muted small">{t(`settings.stations.desc.${stationSource}` as const)}</p>
-      </section>
+      </SettingsFold>
 
       {/* Optimisation — the map-performance controls, grouped so a user whose
-          map lags or piles up has one place to fix it: collapse crowded regions
-          to one flag, and cap how many browse markers draw at once. */}
-      <section className="settings-section">
-        <h3>{t("settings.optimize.title")}</h3>
-        <p className="muted small">{t("settings.optimize.intro")}</p>
-        <label className="toggle-row">
-          <input
-            type="checkbox"
-            checked={optimizeMarkers}
-            title={t("settings.map.optimize")}
-            onChange={(e) => setOptimizeMarkers(e.target.checked)}
-          />
-          <span>{t("settings.map.optimize")}</span>
+          map lags or piles up has one place to fix it: which markers show, and
+          how many browse markers draw at once. */}
+      <SettingsFold title={t("settings.optimize.title")}>
+        <label className="picker-label setting-picker" htmlFor="marker-mode">
+          {t("settings.map.markers")}
+          <select
+            id="marker-mode"
+            className="select"
+            title={t("settings.map.markers")}
+            value={markerMode}
+            onChange={(e) => setMarkerMode(e.target.value as MarkerMode)}
+          >
+            {MARKER_MODES.map((m) => (
+              <option key={m} value={m}>
+                {t(`settings.map.markers.${m}` as const)}
+              </option>
+            ))}
+          </select>
         </label>
-        <p className="muted small">{t("settings.map.optimizeDesc")}</p>
-        <label className="toggle-row">
-          <input
-            type="checkbox"
-            checked={showAllMarkers}
-            title={t("settings.map.showAll")}
-            onChange={(e) => setShowAllMarkers(e.target.checked)}
-          />
-          <span>{t("settings.map.showAll")}</span>
-        </label>
-        <p className="muted small">{t("settings.map.showAllDesc")}</p>
         <label className="picker-label setting-picker" htmlFor="max-markers">
           {t("settings.detailedMap.maxMarkers")}
           <select
@@ -322,125 +302,109 @@ export function SettingsScreen() {
             ))}
           </select>
         </label>
-        <p className="muted small">{t("settings.optimize.markersDesc")}</p>
-        <label className="toggle-row">
-          <input
-            type="checkbox"
-            checked={reduceMapWork}
-            title={t("settings.map.reduceWork")}
-            onChange={(e) => setReduceMapWork(e.target.checked)}
-          />
-          <span>{t("settings.map.reduceWork")}</span>
-        </label>
-        <p className="muted small">{t("settings.map.reduceWorkDesc")}</p>
-      </section>
+      </SettingsFold>
 
       {/* Map — offline packs (the online basemap toggle lives under Online
-          features above). Tucked into a disclosure so the page isn't dominated
-          by the region list. */}
-      <section className="settings-section">
-        <h3>{t("settings.map.title")}</h3>
-        <details className="settings-details">
-          <summary title={t("settings.map.advanced")}>{t("settings.map.advanced")}</summary>
-          <p className="muted small">{t("settings.offline.desc")}</p>
-          {offlineMode && <p className="muted small">{t("settings.offline.offlineNote")}</p>}
-          <ul className="region-list">
-            {OFFLINE_REGIONS.map((r) => {
-              const est = estimates[r.id]!;
-              const p = progress[r.id];
-              return (
-                <li key={r.id} className="region-row">
-                  <span className="region-emoji" aria-hidden>
-                    {r.emoji}
+          features above). */}
+      <SettingsFold title={t("settings.map.title")}>
+        <p className="muted small">{t("settings.offline.desc")}</p>
+        {offlineMode && <p className="muted small">{t("settings.offline.offlineNote")}</p>}
+        <ul className="region-list">
+          {OFFLINE_REGIONS.map((r) => {
+            const est = estimates[r.id]!;
+            const p = progress[r.id];
+            return (
+              <li key={r.id} className="region-row">
+                <span className="region-emoji" aria-hidden>
+                  {r.emoji}
+                </span>
+                <span className="region-name">
+                  {r.name}
+                  <span className="muted small">
+                    {" "}
+                    {t("settings.offline.tileMeta", { tiles: formatInt(est.tiles), mb: est.mb })}
+                    {est.capped ? t("settings.offline.cappedSuffix") : ""}
+                    {savedAt[r.id]
+                      ? t("settings.offline.savedSuffix", { date: savedAt[r.id]! })
+                      : ""}
                   </span>
-                  <span className="region-name">
-                    {r.name}
-                    <span className="muted small">
-                      {" "}
-                      {t("settings.offline.tileMeta", { tiles: formatInt(est.tiles), mb: est.mb })}
-                      {est.capped ? t("settings.offline.cappedSuffix") : ""}
-                      {savedAt[r.id]
-                        ? t("settings.offline.savedSuffix", { date: savedAt[r.id]! })
-                        : ""}
+                </span>
+                {p == null ? (
+                  <button
+                    className="mini-btn"
+                    type="button"
+                    title={
+                      savedAt[r.id]
+                        ? t("settings.offline.redownload")
+                        : t("settings.offline.download")
+                    }
+                    disabled={offlineMode}
+                    onClick={() => void download(r)}
+                  >
+                    {savedAt[r.id]
+                      ? `⟳ ${t("settings.offline.redownload")}`
+                      : `⬇ ${t("settings.offline.download")}`}
+                  </button>
+                ) : (
+                  <>
+                    <span className="region-progress" role="status">
+                      {Math.round(p * 100)}%
                     </span>
-                  </span>
-                  {p == null ? (
                     <button
-                      className="mini-btn"
+                      className="link-danger"
                       type="button"
-                      title={
-                        savedAt[r.id]
-                          ? t("settings.offline.redownload")
-                          : t("settings.offline.download")
-                      }
-                      disabled={offlineMode}
-                      onClick={() => void download(r)}
+                      title={t("common.cancel")}
+                      onClick={() => controllers.current[r.id]?.abort()}
                     >
-                      {savedAt[r.id]
-                        ? `⟳ ${t("settings.offline.redownload")}`
-                        : `⬇ ${t("settings.offline.download")}`}
+                      {t("common.cancel")}
                     </button>
-                  ) : (
-                    <>
-                      <span className="region-progress" role="status">
-                        {Math.round(p * 100)}%
-                      </span>
-                      <button
-                        className="link-danger"
-                        type="button"
-                        title={t("common.cancel")}
-                        onClick={() => controllers.current[r.id]?.abort()}
-                      >
-                        {t("common.cancel")}
-                      </button>
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="muted small">{t("settings.offline.sizeNote")}</p>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="muted small">{t("settings.offline.sizeNote")}</p>
 
-          {/* The full world city list — bundled app keeps only the top 10k; the
-              long tail (small towns & villages) is a one-tap ~17 MB download,
-              cached offline like a tile pack. */}
-          <div className="region-row cities-pack">
-            <span className="region-emoji" aria-hidden>
-              🏙️
+        {/* The full world city list — bundled app keeps only the top 10k; the
+            long tail (small towns & villages) is a one-tap ~17 MB download,
+            cached offline like a tile pack. */}
+        <div className="region-row cities-pack">
+          <span className="region-emoji" aria-hidden>
+            🏙️
+          </span>
+          <span className="region-name">
+            {t("settings.cities.title")}
+            <span className="muted small"> {t("settings.cities.meta")}</span>
+          </span>
+          {citiesDl === "done" ? (
+            <span className="muted small" role="status">
+              ✓ {t("settings.cities.downloaded")}
             </span>
-            <span className="region-name">
-              {t("settings.cities.title")}
-              <span className="muted small"> {t("settings.cities.meta")}</span>
-            </span>
-            {citiesDl === "done" ? (
-              <span className="muted small" role="status">
-                ✓ {t("settings.cities.downloaded")}
-              </span>
-            ) : (
-              <button
-                className="mini-btn"
-                type="button"
-                title={t("settings.cities.download")}
-                disabled={offlineMode || citiesDl === "busy"}
-                onClick={() => void onDownloadCities()}
-              >
-                {citiesDl === "busy"
-                  ? t("settings.cities.downloading")
-                  : `⬇ ${t("settings.cities.download")}`}
-              </button>
-            )}
-          </div>
+          ) : (
+            <button
+              className="mini-btn"
+              type="button"
+              title={t("settings.cities.download")}
+              disabled={offlineMode || citiesDl === "busy"}
+              onClick={() => void onDownloadCities()}
+            >
+              {citiesDl === "busy"
+                ? t("settings.cities.downloading")
+                : `⬇ ${t("settings.cities.download")}`}
+            </button>
+          )}
+        </div>
 
-          <button
-            ref={resetLinkRef}
-            className="link-danger"
-            type="button"
-            title={t("settings.offline.reset")}
-            onClick={() => setConfirmReset(true)}
-          >
-            {t("settings.offline.reset")}
-          </button>
-        </details>
+        <button
+          ref={resetLinkRef}
+          className="link-danger"
+          type="button"
+          title={t("settings.offline.reset")}
+          onClick={() => setConfirmReset(true)}
+        >
+          {t("settings.offline.reset")}
+        </button>
         {confirmReset && (
           <div className="modal-backdrop" onClick={() => setConfirmReset(false)}>
             <div
@@ -475,42 +439,24 @@ export function SettingsScreen() {
             </div>
           </div>
         )}
-      </section>
+      </SettingsFold>
 
       {/* Community data packs */}
       <DataPacksSection />
 
-      {/* Publish & sync */}
-      <section className="settings-section">
-        <h3>{t("settings.publish.title")}</h3>
-        <p className="muted small">{t("settings.publish.desc")}</p>
-        <button
-          className="btn"
-          type="button"
-          title={t("settings.publish.button")}
-          onClick={() => setPublishOpen(true)}
-        >
-          🌍 {t("settings.publish.button")}
-        </button>
-      </section>
-
       <SyncSection />
 
-      {/* Your data */}
-      <section className="settings-section">
-        <Backup />
-        <p className="muted small">{t("settings.data.cloudNote")}</p>
-      </section>
+      {/* The Android app — offered on the web only; inside the app it is moot. */}
+      {!Capacitor.isNativePlatform() && (
+        <SettingsFold title={t("settings.android.title")}>
+          <p className="muted small">{t("settings.android.desc")}</p>
+          <a className="btn-ghost" href={ANDROID_APK_URL} title={t("settings.android.linkTitle")}>
+            ⬇ {t("settings.android.link")}
+          </a>
+        </SettingsFold>
+      )}
 
       <Attribution />
-
-      {publishOpen && (
-        <LoadBoundary>
-          <Suspense fallback={null}>
-            <PublishScreen onClose={() => setPublishOpen(false)} />
-          </Suspense>
-        </LoadBoundary>
-      )}
     </section>
   );
 }

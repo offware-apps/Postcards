@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { getReferenceData } from "../../lib/reference/referenceData";
 import { StoryMap } from "./StoryMap";
 import { useStories } from "../../lib/store/useStories";
-import { useTrips } from "../../lib/store/useTrips";
 import { useToast } from "../../lib/store/useToast";
 import { useUi } from "../../lib/store/useUi";
 import { registerEscape } from "../../lib/store/escapeStack";
@@ -362,7 +361,6 @@ export function JournalScreen() {
   const stories = useStories((s) => s.stories);
   const removeStory = useStories((s) => s.removeStory);
   const restoreStory = useStories((s) => s.restoreStory);
-  const trips = useTrips((s) => s.trips);
   const showToast = useToast((s) => s.show);
 
   // Publish mode (shareable travel-blog site) — opened from the toolbar.
@@ -627,16 +625,16 @@ export function JournalScreen() {
             {t("journal.exportMd")}
           </button>
         )}
-        {(stories.length > 0 || trips.length > 0) && (
-          <button
-            className="btn-ghost"
-            type="button"
-            title={t("journal.publishSite")}
-            onClick={() => setPublishOpen(true)}
-          >
-            🌍 {t("journal.publishSite")}
-          </button>
-        )}
+        {/* Publish's only door, always open: PublishScreen says so itself when
+            there is nothing to publish yet. */}
+        <button
+          className="btn-ghost"
+          type="button"
+          title={t("journal.publishSite")}
+          onClick={() => setPublishOpen(true)}
+        >
+          🌍 {t("journal.publishSite")}
+        </button>
       </div>
 
       {publishOpen && (

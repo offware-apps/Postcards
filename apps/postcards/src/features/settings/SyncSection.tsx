@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { GitHubConnectorFields, type GitHubConnectorValue } from "../../ui/GitHubConnectorFields";
 import { useT, type MessageKey } from "../../lib/i18n";
+import { SettingsFold } from "./SettingsFold";
 import { useSettings } from "../../lib/store/useSettings";
 import { useSyncStatus } from "../../lib/store/useSyncStatus";
 import { useModalKeys } from "../../lib/hooks/useModalKeys";
@@ -127,8 +128,7 @@ export function SyncSection() {
   }
 
   return (
-    <section className="settings-section" aria-label={t("sync.title")}>
-      <h3>{t("sync.title")}</h3>
+    <SettingsFold title={t("sync.title")}>
       <p className="muted small">{t("sync.desc")}</p>
 
       <p
@@ -269,6 +269,6 @@ export function SyncSection() {
           </div>
         </div>
       )}
-    </section>
+    </SettingsFold>
   );
 }

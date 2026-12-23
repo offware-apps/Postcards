@@ -255,6 +255,8 @@ const SCREENS: [string, (page: Page) => Promise<void>][] = [
     async (page) => {
       await page.getByRole("button", { name: "Settings" }).click();
       await expect(page.getByRole("heading", { name: "Your data" })).toBeVisible();
+      // Open every folded section, so the audit reaches the controls inside.
+      for (const summary of await page.locator(".settings-fold > summary").all()) await summary.click();
     },
   ],
   [

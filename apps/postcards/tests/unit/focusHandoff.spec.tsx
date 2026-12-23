@@ -98,10 +98,7 @@ it("closing Publish gives focus back to Publish site", async () => {
 
 it("applying the phone recommendation moves focus to the next row", () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
-  act(() => {
-    useSettings.getState().setReduceMapWork(false);
-    useSettings.getState().setOptimizeMarkers(false);
-  });
+  act(() => useSettings.getState().setMarkerMode("every"));
   render(<IntroScreen onClose={() => {}} />);
   press("Use recommended");
   expect(screen.getByRole("group", { name: "Connection" })).toContainElement(
